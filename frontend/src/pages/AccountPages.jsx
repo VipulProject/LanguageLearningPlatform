@@ -1,0 +1,81 @@
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+
+export function ProfilePage() {
+  const { user } = useAuth();
+  useEffect(() => {
+    document.title = "Profile · Lumen";
+  }, []);
+  return (
+    <section>
+      <p className="eyebrow">Profile</p>
+      <h1>Your account</h1>
+      <article className="card profile-card">
+        <span className="avatar">{(user.firstName || "?").slice(0, 1)}</span>
+        <div>
+          <h2>
+            {user.firstName} {user.lastName}
+          </h2>
+          <p className="muted">{user.email}</p>
+          <div className="actions">
+            {(user.roles || ["Student"]).map((role) => (
+              <span key={role} className="pill">
+                {role}
+              </span>
+            ))}
+          </div>
+        </div>
+      </article>
+      <p className="hint">
+        Sign-in details and local notes live under <Link to="/settings">Settings</Link>.
+      </p>
+    </section>
+  );
+}
+
+export function SettingsPage() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    document.title = "Settings · Lumen";
+  }, []);
+
+  function signOut() {
+    logout();
+    navigate("/");
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Settings</p>
+      <h1>This studio on your computer</h1>
+      <article className="card">
+        <h2>Session</h2>
+        <p>
+          Signed in as <strong>{user.email}</strong>. The session token stays in this browser until you sign out or it expires.
+        </p>
+        <button className="btn btn-primary" type="button" onClick={signOut}>
+          Sign out
+        </button>
+      </article>
+      <article className="card">
+        <h2>What stays here</h2>
+        <ul className="skill-list">
+          <li>
+            <span>Progress and practice</span>
+            <strong>On this computer</strong>
+          </li>
+          <li>
+            <span>Lesson notes</span>
+            <strong>This browser</strong>
+          </li>
+          <li>
+            <span>Password change</span>
+            <strong>Not available</strong>
+          </li>
+        </ul>
+      </article>
+    </section>
+  );
+}
