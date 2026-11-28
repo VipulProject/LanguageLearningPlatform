@@ -1,27 +1,111 @@
-# Lumen — Language Learning Platform
+# Lumen
 
-Local studio for the V8 MVP. This repository currently contains **Phase 1 only**: foundation, authentication, the learning catalog, lesson media, practice, and progress.
+Lumen is a language learning studio. You study Spanish or French on your own computer: listen to a lesson, practice the phrases you heard, and check your progress.
 
-Phase 1 stops at a working demo. Assessment, OpenAI, RAG, mandatory review, and the hardening test suite are later phases and are not implemented here.
+## What this project is
 
-## Phase 1 demo
+Lumen is the Language Learning Platform. A learner creates an account, enrolls in Spanish or French, and works through courses. Each course is a level — Novice, Intermediate, or Expert — made of chapters and lessons.
 
-Register or sign in, enroll in Spanish or French, open **Novice**, study a lesson with generated audio or video, answer the practice questions (including clip offsets), mark the lesson complete, and review progress. Intermediate and Expert stay locked until a passed assessment exists. No assessments are created in this phase, so those levels stay locked on purpose.
+A lesson has spoken phrases, on-screen spelling, and captions. Practice questions sit next to those phrases. The studio keeps a record of attempts and of lessons you mark complete.
 
-## What you need
+This repository is the first working release. It covers accounts, the course catalog, lesson media, practice, and progress. Assessment scoring, retrieval-based tutoring, and an outside language model are planned around the same data model and are not running in this release.
+
+## Objective
+
+The aim is a local studio where someone can learn everyday phrases, practice them, and see how far they have come.
+
+Novice is the open starting level. A later level is meant to open only after the learner passes the level before it. This release does not score those level assessments, so Intermediate and Expert stay locked until that pass exists.
+
+Lesson audio is generated on the machine from original scripts, so the demo does not depend on downloaded recordings.
+
+## Requirements
+
+### Functional
+
+- A visitor can register as a student, sign in, and sign out. Registration creates a student account.
+- A learner can browse Spanish and French and enroll in a language.
+- Each language has Novice, Intermediate, and Expert courses, with chapters and lessons.
+- Novice is visible after enrollment. Intermediate and Expert stay hidden until a passed assessment for the previous level exists. This release does not create that pass.
+- A learner can open a lesson, play the audio, and jump to a single phrase by its start and end time. The phrase spelling stays on screen, with captions.
+- When FFmpeg is available, the “Introducing yourself” lesson is also stored as video. Otherwise that lesson stays audio.
+- Practice is multiple choice or a short written answer. The server scores the attempt. Wrong answers remain in the history. The expected answer is returned only after the learner submits.
+- A learner can mark a lesson complete and open a progress view with lessons completed and practice accuracy.
+- An administrator can open read-only lists of users, courses, and lessons. The admin account is created on your machine when you seed the catalog. There is no editing desk in this release.
+- The assessment screens explain that the scored level check is not open yet.
+
+### Non-functional
+
+- The API and the studio run on this computer only, on `127.0.0.1`. The API uses port 5000. The studio uses port 3000. No administrator rights, Docker, or cloud service are required.
+- This release does not call an outside language model.
+- The studio is a browser app and stays usable on a wide screen, a tablet, and a phone.
+- The API speaks JSON. Passwords are stored as hashes. A session is a signed token that expires after 8 hours and carries only the user id. The role is read from the database on each request.
+- The browser may call only the local studio origins. Responses set basic browser security headers, and API responses are not cached.
+- Secrets stay in a local settings file that is not part of the repository. The database is a local SQLite file, also left out of the repository.
+- Audit fields are written on the server. Ordinary business rows are soft-deleted. Practice attempts, progress, and assessment rows are kept.
+- Seeding replaces the local database and rebuilds lesson media. Stop the API before you seed again.
+
+## Prerequisites
+
+### Software
 
 - Windows 11
-- Python 3.13 via the `py` launcher
-- Node.js 24 and npm
 - Git
+- Python 3.13, available as `py`
+- Node.js 24 and npm
+- Windows PowerShell
+- A current web browser
 
-The app binds to `127.0.0.1` only. Backend default is port **5000**. Frontend default is port **3000**. No administrator rights, Docker, or cloud services are required. Phase 1 does not call OpenAI.
+No code editor or IDE is required to run Lumen. PowerShell is the window you use for setup and for both servers. Use the browser to open the studio.
 
-Lesson audio is generated on your machine with the Windows speech voice, so the demo does not download copyrighted media. The on-screen phrase shows the correct spelling. If FFmpeg is on PATH, the “Introducing yourself” lesson is also saved as an MP4. Without FFmpeg, that lesson is audio.
+FFmpeg is optional. Put `ffmpeg` on your PATH when you want the introducing-yourself lesson saved as video.
 
-## First-time setup
+### DLLs
 
-From `backend`:
+Lesson audio uses the Windows speech assembly `System.Speech.dll`. It ships with Windows and the .NET Framework. PowerShell loads it while seeding. A desktop speech voice such as Microsoft Zira Desktop is used when that voice is installed. Windows still speaks with its default voice when that one is missing.
+
+FFmpeg, if you install it, brings its own native libraries next to `ffmpeg.exe` (commonly `avcodec`, `avformat`, `avutil`, `swresample`, and `swscale`). Those files are only needed for the optional video lesson.
+
+The Python and Node packages below install with their own wheels. You do not copy extra DLLs by hand for Flask, SQLAlchemy, or the React studio.
+
+### Libraries
+
+Install the Python libraries from `backend/requirements.txt`:
+
+- Flask
+- Flask-RESTful
+- Flask-CORS
+- SQLAlchemy
+- PyJWT
+- Werkzeug
+- python-dotenv
+
+Install the studio libraries from `frontend/package.json`:
+
+- React and React DOM
+- React Router
+- Axios
+- Vite and the Vite React plugin (development and build)
+
+## Where to clone
+
+The public repository is:
+
+https://github.com/VipulProject/LanguageLearningPlatform
+
+Clone it with Git from PowerShell:
+
+```powershell
+git clone https://github.com/VipulProject/LanguageLearningPlatform.git
+cd LanguageLearningPlatform
+```
+
+That checkout is the `main` branch, which is the current app.
+
+## How to run
+
+Use two Windows PowerShell windows. The first runs the API. The second runs the studio. Then open the studio in a browser. Visual Studio, another IDE, or an extra command host is not required.
+
+From `backend` in PowerShell:
 
 ```powershell
 py -3 -m venv .venv
@@ -29,10 +113,7 @@ py -3 -m venv .venv
 copy .env.example .env
 ```
 
-Edit `backend\.env` and replace every placeholder:
-
-- `SECRET_KEY` and `JWT_SECRET_KEY` must be different and at least 32 characters.
-- `SEED_ADMIN_PASSWORD` must be 8–128 characters and include a letter and a number.
+Open `backend\.env` in any text editor and replace every placeholder with your own local values before you continue. Use two different secrets, each at least 32 characters. Choose your own admin password of 8 to 128 characters that includes a letter and a number. Leave the language-model key as a placeholder; this release does not use it. Do not commit `backend\.env`.
 
 You can make the two secrets with:
 
@@ -40,93 +121,30 @@ You can make the two secrets with:
 py -3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-From `frontend`:
+From `frontend` in PowerShell:
 
 ```powershell
 npm install
 copy .env.example .env
 ```
 
-`frontend\.env` only holds the API URL:
+The frontend example already points the studio at the local API. Keep that file local as well.
 
-```text
-VITE_API_BASE_URL=http://127.0.0.1:5000
-```
-
-## Seed, then run
-
-Stop the backend before seeding again. The seed **replaces** the local SQLite file and regenerates lesson media.
+Stop the API if it is already running. Seeding replaces the local database and regenerates lesson media. From `backend`:
 
 ```powershell
-cd backend
 .\.venv\Scripts\python.exe -m app.seed
 .\.venv\Scripts\python.exe run.py
 ```
 
-In a second terminal:
+Leave that window open. The API listens at http://127.0.0.1:5000.
+
+In a second PowerShell window, from `frontend`:
 
 ```powershell
-cd frontend
 npm run dev
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The API is [http://127.0.0.1:5000](http://127.0.0.1:5000).
+Leave that window open. In the browser, open http://127.0.0.1:3000.
 
-The admin desk uses `SEED_ADMIN_EMAIL` (default `admin@lumen.local`) and the password you set in `backend\.env`. The seed script does not print that password. Register a separate student from the UI for the learning demo. Registration always creates a Student. It ignores any role sent in the request.
-
-## Demo path
-
-1. Register a student and land in the studio.
-2. Open Courses → Spanish or French → Enroll.
-3. Confirm Novice is open and Intermediate / Expert are locked.
-4. Open **First Conversations**.
-5. Open **Hello and goodbye**. Play the lesson, then play one phrase clip and confirm it starts and stops on that offset.
-6. Answer the three practice questions. Wrong answers stay in the attempt history. The answer key is returned only after you submit.
-7. Mark the lesson complete.
-8. Open Progress and confirm the lesson count and practice accuracy.
-9. Sign out, sign in as the admin, and open Admin for the read-only lists.
-
-## Security baseline
-
-- Secrets live in `backend\.env`. That file is gitignored. Commit `.env.example` only.
-- Passwords are hashed with Werkzeug. Sessions are HS256 JWTs that expire after 8 hours and carry only the user id.
-- Roles are loaded from the database on each request.
-- Audit columns (`Created`, `CreatedBy`, `Updated`, `UpdatedBy`, `Deleted`, `DeletedBy`) are written on the server. Clients cannot set them.
-- Business rows are soft-deleted. Practice attempts, progress, and assessments are not cascade-deleted.
-- CORS allows only the localhost origins in `CORS_ORIGINS`.
-- The API and media server bind to `127.0.0.1`.
-- Expected practice answers are not included on the question list. The server scores the attempt.
-- There is no automatic git push.
-
-## OpenAI key (Phase 2)
-
-Phase 1 does not read or send `OPENAI_API_KEY`. Keep the placeholder in `.env` until the assessment phase.
-
-When that phase starts:
-
-1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. Enable billing and have credits available. No special plan tier is required.
-3. Put the key only in `backend\.env` as `OPENAI_API_KEY=...`.
-4. Do not put the key in frontend code, logs, or git.
-
-Planned models, not used yet: `gpt-4o-mini` or `gpt-4o` for assessment JSON, and `text-embedding-3-small` for RAG embeddings.
-
-## Layout
-
-```text
-backend/app
-  models/        GUID audit base and the full V8 table set
-  repositories/  data access
-  services/      enrollment, level visibility, practice scoring, media rules
-  routes/        HTTP only
-  seed/          catalog, generated media, reset
-frontend/src     React studio (JavaScript, React Router, Axios)
-```
-
-Inactive tables are created and have no routes: Assessments, RAG documents, tutor profiles, and conversations.
-
-Level visibility: the current level is the highest course level with `PassedForNextLevel`. That pass reveals the next level. With no pass, only Novice is visible.
-
-## Git
-
-The repo is local. Do not commit `.env`, the SQLite file, `node_modules`, or generated files under `backend/static/media/`. Nothing in the app pushes to a remote.
+Register a student in the studio for the learning path. Sign in with the admin values you stored in `backend\.env` only when you want the read-only admin lists. The seed command prints the admin address you configured. It does not print the password.
