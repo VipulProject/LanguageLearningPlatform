@@ -27,7 +27,7 @@ Lesson audio is generated on the machine from original scripts, so the demo does
 - Each language has Novice, Intermediate, and Expert courses, with chapters and lessons.
 - Novice is visible after enrollment. Intermediate and Expert stay hidden until a passed assessment for the previous level exists. This release does not create that pass.
 - A learner can open a lesson, play the audio, and jump to a single phrase by its start and end time. The phrase spelling stays on screen, with captions.
-- When FFmpeg is available, the “Introducing yourself” lesson is also stored as video. Otherwise that lesson stays audio.
+- When FFmpeg is available, the Spanish “Introducing yourself” lesson and the French “Saying your name” lesson are also stored as video. Otherwise those lessons stay audio.
 - Practice is multiple choice or a short written answer. The server scores the attempt. Wrong answers remain in the history. The expected answer is returned only after the learner submits.
 - A learner can mark a lesson complete and open a progress view with lessons completed and practice accuracy.
 - An administrator can open read-only lists of users, courses, and lessons. The admin account is created on your machine when you seed the catalog. There is no editing desk in this release.
@@ -57,7 +57,7 @@ Lesson audio is generated on the machine from original scripts, so the demo does
 
 No code editor or IDE is required to run Lumen. PowerShell is the window you use for setup and for both servers. Use the browser to open the studio.
 
-FFmpeg is optional. Put `ffmpeg` on your PATH when you want the introducing-yourself lesson saved as video.
+FFmpeg is optional. Put `ffmpeg` on your PATH when you want the Spanish “Introducing yourself” lesson and the French “Saying your name” lesson saved as video.
 
 ### DLLs
 
@@ -130,7 +130,9 @@ copy .env.example .env
 
 The frontend example already points the studio at the local API. Keep that file local as well.
 
-Stop the API if it is already running. Seeding replaces the local database and regenerates lesson media. From `backend`:
+A fresh clone has no database and no lesson audio or video. From `backend`, seed before you start the API. That command uses Windows speech for every lesson. When FFmpeg is on your PATH, the same seed also saves the Spanish “Introducing yourself” lesson and the French “Saying your name” lesson as mp4. Without FFmpeg, those two lessons stay audio.
+
+Stop the API if it is already running. Seeding replaces the local database and the lesson media. From `backend`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.seed
