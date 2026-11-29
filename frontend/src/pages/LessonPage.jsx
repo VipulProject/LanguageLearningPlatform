@@ -205,6 +205,8 @@ export function LessonPage() {
             message={message}
             onComplete={completeLesson}
             lesson={lesson}
+            questionCount={questionState.data?.questionCount ?? questions.length}
+            attemptedCount={questionState.data?.attemptedCount ?? 0}
           />
         </div>
       ) : null}
@@ -294,6 +296,8 @@ export function LessonPage() {
             message={message}
             onComplete={completeLesson}
             lesson={lesson}
+            questionCount={questionState.data?.questionCount ?? questions.length}
+            attemptedCount={questionState.data?.attemptedCount ?? 0}
           />
         </div>
       ) : null}
@@ -312,32 +316,55 @@ export function LessonPage() {
   );
 }
 
-function CompleteBar({ completed, ready, completing, message, onComplete, lesson }) {
+function lessonStatus({ completed, ready, questionCount, attemptedCount }) {
+  if (completed) return "This lesson is complete.";
+  if (ready) {
+    if (!questionCount) return "There is no practice to finish. You can complete this lesson.";
+    return "Every practice question has an answer. You can complete this lesson.";
+  }
+  const left = Math.max(0, questionCount - attemptedCount);
+  if (left === 1) return "1 practice question still needs an answer.";
+  if (left > 1) return `${left} practice questions still need an answer.`;
+  return "Answer each practice question once before you complete this lesson.";
+}
+
+function CompleteBar({ completed, ready, completing, message, onComplete, lesson, questionCount, attemptedCount }) {
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card lesson-foot">
       {message ? <Banner kind={completed ? "good" : "error"}>{message}</Banner> : null}
-      {completed ? <p className="result result-good">This lesson is complete.</p> : null}
-      {!completed ? (
-        <button className="btn btn-primary" type="button" disabled={!ready || completing} onClick={onComplete}>
-          {completing ? "Saving" : "Mark as complete"}
-        </button>
-      ) : null}
-      {!completed && !ready ? <p className="hint">Answer each question once to complete this lesson.</p> : null}
-      <div className="actions" style={{ marginTop: 12 }}>
+      <div className="lesson-finish">
+        <p className="lesson-status">{lessonStatus({ completed, ready, questionCount, attemptedCount })}</p>
+        {completed ? (
+          <span className="pill pill-ok">Completed</span>
+        ) : (
+          <button className="btn btn-primary" type="button" disabled={!ready || completing} onClick={onComplete}>
+            {completing ? "Saving" : "Mark as complete"}
+          </button>
+        )}
+      </div>
+      <nav className="lesson-nav" aria-label="Lesson navigation">
         {lesson.previousLesson ? (
           <Link className="btn btn-ghost" to={`/lessons/${lesson.previousLesson.id}`}>
             Previous lesson
           </Link>
-        ) : null}
+        ) : (
+          <button className="btn btn-ghost" type="button" disabled>
+            Previous lesson
+          </button>
+        )}
         {lesson.nextLesson ? (
           <Link className="btn btn-ghost" to={`/lessons/${lesson.nextLesson.id}`}>
             Next lesson
           </Link>
-        ) : null}
+        ) : (
+          <button className="btn btn-ghost" type="button" disabled>
+            Next lesson
+          </button>
+        )}
         <Link className="btn btn-ghost" to={`/courses/${lesson.course.id}/progress`}>
           Progress
         </Link>
-      </div>
+      </nav>
     </div>
   );
 }

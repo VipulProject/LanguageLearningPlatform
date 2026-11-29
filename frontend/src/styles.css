@@ -274,6 +274,20 @@ fieldset { border: 0; margin: 0; padding: 0; }
   display: grid; place-items: center; background: var(--paper); font-weight: 800; flex: 0 0 auto;
 }
 .practice-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.lesson-foot { margin-top: 16; padding: 0; overflow: hidden; }
+.lesson-foot .banner { margin: 16px 16px 0; }
+.lesson-finish {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 18px 20px; background: var(--clay-soft);
+  border-bottom: 1px solid var(--line);
+}
+.lesson-status { margin: 0; max-width: 62ch; font-weight: 700; }
+.lesson-finish .btn, .lesson-finish .pill { flex: 0 0 auto; }
+.lesson-nav {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  padding: 14px 20px 18px;
+}
+.lesson-nav .btn { width: 100%; }
 .result { border-radius: 12px; padding: 10px 12px; }
 .result-good { background: var(--good-soft); color: var(--good); }
 .result-bad { background: var(--bad-soft); color: var(--bad); }
@@ -544,6 +558,19 @@ th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; colo
   .practice-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .lesson-finish {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lesson-finish .btn {
+    width: 100%;
+  }
+
+  .lesson-nav {
+    grid-template-columns: 1fr;
   }
 
   .chapter-card {
