@@ -222,6 +222,36 @@ h3 { font-size: 1.12rem; }
   display: grid; place-items: center;
   background: var(--teal-soft); color: var(--teal); font-weight: 800;
 }
+.learn-list { gap: 12px; }
+.learn-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 10px;
+  align-items: start;
+  padding: 14px 16px 0;
+  overflow: hidden;
+}
+.learn-card .flag { width: 52px; height: 34px; border-radius: 8px; margin-top: 2px; }
+.learn-card .flag-code { font-size: 0.65rem; padding: 0 4px; }
+.learn-body { display: grid; gap: 0; min-width: 0; }
+.learn-body .eyebrow { margin: 0; }
+.learn-body h2 { margin: 2px 0 0; }
+.learn-meta { margin: 4px 0 0; color: var(--muted); line-height: 1.35; }
+.learn-body .meter { margin: 8px 0 0; }
+.learn-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 2px -16px 0;
+  padding: 10px 16px;
+  background: #f7f1e6;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 17px 17px;
+}
+.learn-actions .btn { min-height: 42px; }
 .meter { height: 8px; background: #efe8dc; border-radius: 999px; overflow: hidden; margin: 8px 0; }
 .meter span { display: block; height: 100%; background: var(--teal); }
 .lesson-list { list-style: none; padding: 0; margin: 8px 0 0; }
@@ -569,12 +599,14 @@ th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; colo
     width: 100%;
   }
 
-  .actions {
+  .actions,
+  .learn-actions {
     display: grid;
     grid-template-columns: 1fr;
   }
 
-  .actions .btn { width: 100%; }
+  .actions .btn,
+  .learn-actions .btn { width: 100%; }
 
   .practice-nav {
     display: grid;

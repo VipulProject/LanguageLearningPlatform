@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useGet } from "../api/useGet";
-import { LoadError, Loading } from "../components/ui";
+import { LanguageMark, LoadError, Loading } from "../components/ui";
 import { flattenCourses, percent } from "../format";
 
 export function LearningPage() {
@@ -26,27 +26,26 @@ export function LearningPage() {
           </Link>
         </div>
       ) : (
-        <div className="stack">
+        <div className="stack learn-list">
           {courses.map((course) => (
-            <article key={course.id} className="card">
-              <header className="page-head">
-                <div>
-                  <p className="eyebrow">
-                    {course.languageName} · {course.level}
-                  </p>
-                  <h2>{course.title}</h2>
-                  <p className="muted">
-                    {course.lessonsCompleted} of {course.lessonsTotal} lessons complete
-                    {course.practiceAccuracy == null ? "" : ` · ${course.practiceAccuracy}% practice accuracy`}
-                  </p>
+            <article key={course.id} className="card learn-card">
+              <LanguageMark code={course.language?.code} />
+              <div className="learn-body">
+                <p className="eyebrow">
+                  {course.languageName} · {course.level}
+                </p>
+                <h2>{course.title}</h2>
+                <p className="learn-meta">
+                  {course.lessonsCompleted} of {course.lessonsTotal} lessons complete
+                  {course.practiceAccuracy == null ? "" : ` · ${course.practiceAccuracy}% practice accuracy`}
+                </p>
+                <div className="meter" aria-hidden="true">
+                  <span style={{ width: `${percent(course.lessonsCompleted, course.lessonsTotal)}%` }} />
                 </div>
-              </header>
-              <div className="meter" aria-hidden="true">
-                <span style={{ width: `${percent(course.lessonsCompleted, course.lessonsTotal)}%` }} />
               </div>
-              <div className="actions">
+              <div className="learn-actions">
                 {course.continueLesson ? (
-                  <Link className="btn btn-primary btn-continue" to={`/lessons/${course.continueLesson.id}`}>
+                  <Link className="btn btn-primary" to={`/lessons/${course.continueLesson.id}`}>
                     Continue: {course.continueLesson.title}
                   </Link>
                 ) : (
