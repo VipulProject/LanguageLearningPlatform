@@ -57,6 +57,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     settings = settings or load_settings()
     # Named flask_app because `import app.models` binds the local name `app`.
     flask_app = Flask("lumen", static_folder=str(STATIC_DIR), static_url_path="/static")
+    flask_app.config["SETTINGS"] = settings
     flask_app.config["SECRET_KEY"] = settings.secret_key
     flask_app.config["JWT_SECRET_KEY"] = settings.jwt_secret_key
     flask_app.config["DATABASE_URL"] = settings.database_url

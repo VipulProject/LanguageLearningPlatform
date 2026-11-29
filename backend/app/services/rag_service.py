@@ -1,0 +1,254 @@
+"""IELTS and TOEFL prep. Separate from course practice and from the final assessment."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from app.ai.chunking import chunk_text
+from app.ai.contracts import validate_rag_answer
+from app.ai.json_call import call_json
+from app.ai.vector_store import LocalVectorStore
+from app.config import INSTANCE_DIR, current_settings
+from app.constants import EXAM_TYPES, RAG_APPROVED, RAG_SUPERSEDED
+from app.db import transaction
+from app.errors import AppError
+from app.models.rag import RAGDocument, RAGDocumentChunk
+from app.repositories.rag import RagRepository
+from app.services.access import require_enrolled, require_language
+from app.services.learner_context import clip
+from app.validation import parse_id, validation_error
+
+_RAG_SYSTEM = (
+    "Answer only from the supplied chunks. Return JSON with answer (string) and "
+    "citationIds (array of chunk ids you used, at most 3). If the chunks do not contain "
+    "the answer, say so and return an empty citationIds array."
+)
+
+
+def _exam(value) -> str:
+    if not isinstance(value, str):
+        return ""
+    token = value.strip().upper()
+    if token in EXAM_TYPES:
+        return token
+    return ""
+
+
+def _lexical_rank(chunks: list[RAGDocumentChunk], question: str, limit: int = 3) -> list[RAGDocumentChunk]:
+    tokens = set(re.findall(r"[a-z0-9]+", question.lower()))
+    scored = []
+    for chunk in chunks:
+        words = set(re.findall(r"[a-z0-9]+", chunk.ChunkText.lower()))
+        scored.append((len(tokens & words), chunk))
+    scored.sort(key=lambda item: (-item[0], item[1].Created, item[1].Id))
+    picked = [chunk for score, chunk in scored if score > 0][:limit]
+    if picked:
+        return picked
+    return [chunk for _score, chunk in scored[:limit]]
+
+
+class RagService:
+    def __init__(self, repository=None, llm=None, embeddings=None, vectors=None):
+        self.repository = repository or RagRepository()
+        self.llm = llm
+        self.embeddings = embeddings
+        self.vectors = vectors or LocalVectorStore(INSTANCE_DIR / "vector_index.json")
+
+    def _llm(self):
+        if self.llm is None:
+            from app.ai.factory import build_llm
+
+            self.llm = build_llm()
+        return self.llm
+
+    def _embeddings(self):
+        if self.embeddings is None:
+            from app.ai.factory import build_embeddings
+
+            self.embeddings = build_embeddings()
+        return self.embeddings
+
+    def list_documents(self, user_id: str, language_id: str, exam_type: str, is_admin: bool) -> dict:
+        language_id = parse_id(language_id, "language")
+        exam = _exam(exam_type)
+        if not exam:
+            raise validation_error({"examType": "Choose IELTS or TOEFL."})
+        with transaction():
+            language = require_language(language_id)
+            if not is_admin:
+                require_enrolled(user_id, language.Id)
+            documents = [
+                document
+                for document in self.repository.list_documents(language.Id, exam)
+                if document.ApprovalStatus == RAG_APPROVED
+            ]
+            return {
+                "documents": [
+                    self._document_body(document, self.repository.count_chunks(document.Id))
+                    for document in documents
+                ]
+            }
+
+    def upload(self, user_id: str, payload: dict) -> tuple[dict, int]:
+        language_id = payload.get("languageId")
+        title = payload.get("title")
+        source = payload.get("sourceTitle")
+        text = payload.get("text")
+        exam = _exam(payload.get("examType"))
+        fields = {}
+        try:
+            language_id = parse_id(language_id, "language")
+        except AppError:
+            fields["languageId"] = "Choose a language."
+            language_id = None
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 200:
+            fields["title"] = "Enter a title of 1 to 200 characters."
+        if not isinstance(source, str) or not 1 <= len(source.strip()) <= 200:
+            fields["sourceTitle"] = "Enter a source title of 1 to 200 characters."
+        if not exam:
+            fields["examType"] = "Choose IELTS or TOEFL."
+        if not isinstance(text, str) or not 80 <= len(text.strip()) <= 12000:
+            fields["text"] = "Paste 80 to 12,000 characters of prep material."
+        if fields:
+            raise validation_error(fields)
+        title = " ".join(title.split())
+        source = " ".join(source.split())
+        text = text.strip()
+        parts = chunk_text(text)
+        if not parts:
+            raise validation_error({"text": "That text could not be split into prep sections."})
+        embedder = self._embeddings()
+        vectors = embedder.embed(parts)
+        if len(vectors) != len(parts):
+            raise AppError("The embedding request did not complete. Try again.", status=502, code="model_output")
+        with transaction():
+            language = require_language(language_id)
+            version = 1
+            for existing in self.repository.list_documents(language.Id, exam):
+                if existing.SourceTitle.casefold() != source.casefold():
+                    continue
+                version = max(version, existing.Version + 1)
+                if existing.ApprovalStatus == RAG_APPROVED:
+                    existing.ApprovalStatus = RAG_SUPERSEDED
+                    self.repository.touch(existing)
+            document = self.repository.add(
+                RAGDocument(
+                    UploaderId=user_id,
+                    LanguageId=language.Id,
+                    Title=title,
+                    SourceTitle=source,
+                    Version=version,
+                    ExamType=exam,
+                    ApprovalStatus=RAG_APPROVED,
+                )
+            )
+            stored = []
+            for index, (part, vector) in enumerate(zip(parts, vectors)):
+                chunk = self.repository.add(
+                    RAGDocumentChunk(DocumentId=document.Id, ChunkText=part, ChromaVectorId=None)
+                )
+                chunk.ChromaVectorId = chunk.Id
+                self.repository.touch(chunk)
+                stored.append((chunk.Id, vector, index))
+            body = self._document_body(document, len(stored))
+        self.vectors.upsert([(vector_id, vector) for vector_id, vector, _index in stored], embedder.model_name)
+        return {"document": body}, 201
+
+    def ask(self, user_id: str, payload: dict, is_admin: bool) -> dict:
+        question = payload.get("question")
+        exam = _exam(payload.get("examType"))
+        fields = {}
+        try:
+            language_id = parse_id(payload.get("languageId"), "language")
+        except AppError:
+            fields["languageId"] = "Choose a language."
+            language_id = None
+        if not exam:
+            fields["examType"] = "Choose IELTS or TOEFL."
+        if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
+            fields["question"] = "Enter a question of 1 to 500 characters."
+        if fields:
+            raise validation_error(fields)
+        question = question.strip()
+        settings = current_settings()
+        with transaction():
+            language = require_language(language_id)
+            if not is_admin:
+                require_enrolled(user_id, language.Id)
+            documents = {
+                document.Id: document
+                for document in self.repository.list_documents(language.Id, exam)
+                if document.ApprovalStatus == RAG_APPROVED
+            }
+            chunks = self.repository.list_chunks(list(documents))
+        preview = settings.llm_provider != "openai"
+        if not chunks:
+            return {
+                "answer": (
+                    f"No approved {exam} material is on file for {language.Name} yet. "
+                    "An admin can upload a passage from Exam prep."
+                ),
+                "citations": [],
+                "preview": preview,
+            }
+        embedder = self._embeddings()
+        query_vector = embedder.embed([question])[0]
+        vector_ids = [chunk.ChromaVectorId for chunk in chunks if chunk.ChromaVectorId]
+        ranked_ids = self.vectors.rank(vector_ids, query_vector, embedder.model_name, limit=3)
+        by_vector = {chunk.ChromaVectorId: chunk for chunk in chunks}
+        selected = [by_vector[vector_id] for vector_id in ranked_ids if vector_id in by_vector]
+        if not selected:
+            selected = _lexical_rank(chunks, question)
+        packet = {
+            "examType": exam,
+            "language": language.Name,
+            "question": question,
+            "chunks": [
+                {
+                    "id": chunk.Id,
+                    "title": documents[chunk.DocumentId].Title,
+                    "text": clip(chunk.ChunkText, 700),
+                }
+                for chunk in selected
+                if chunk.DocumentId in documents
+            ],
+        }
+        allowed = {item["id"] for item in packet["chunks"]}
+        parsed = call_json(
+            self._llm(),
+            system=_RAG_SYSTEM,
+            user=json.dumps(packet, ensure_ascii=False),
+            schema_name="rag_answer",
+            validate=lambda payload: validate_rag_answer(payload, allowed),
+            attempts=settings.llm_max_retries,
+            timeout_seconds=settings.llm_timeout_seconds,
+        )
+        by_chunk = {chunk.Id: chunk for chunk in selected}
+        citations = []
+        for chunk_id in parsed["citationIds"]:
+            chunk = by_chunk.get(chunk_id)
+            if chunk is None:
+                continue
+            document = documents.get(chunk.DocumentId)
+            citations.append(
+                {
+                    "chunkId": chunk.Id,
+                    "documentTitle": document.Title if document else "",
+                    "sourceTitle": document.SourceTitle if document else "",
+                    "excerpt": clip(chunk.ChunkText, 180),
+                }
+            )
+        return {"answer": parsed["answer"], "citations": citations, "preview": preview}
+
+    def _document_body(self, document: RAGDocument, chunk_count: int) -> dict:
+        return {
+            "id": document.Id,
+            "languageId": document.LanguageId,
+            "title": document.Title,
+            "sourceTitle": document.SourceTitle,
+            "examType": document.ExamType,
+            "version": document.Version,
+            "approvalStatus": document.ApprovalStatus,
+            "chunkCount": chunk_count,
+        }

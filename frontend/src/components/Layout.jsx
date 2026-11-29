@@ -20,6 +20,7 @@ const NAV = [
     icon: "assess",
     match: (path) => path.startsWith("/assessments") || path.endsWith("/assessment") || path.endsWith("/results"),
   },
+  { to: "/prep", label: "Exam prep", icon: "prep", match: (path) => path.startsWith("/prep") },
   { to: "/profile", label: "Profile", icon: "profile", match: (path) => path.startsWith("/profile") },
   { to: "/settings", label: "Settings", icon: "settings", match: (path) => path.startsWith("/settings") },
 ];

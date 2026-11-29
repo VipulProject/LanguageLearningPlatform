@@ -113,7 +113,7 @@ export function ProgressPage({ courseId: forcedId }) {
           </ul>
           <p className="hint">
             Practice accuracy {course.practiceAccuracy == null ? "starts after the first answer" : `is ${course.practiceAccuracy}%`} ·{" "}
-            {course.correctAttempts}/{course.totalAttempts} correct answers. The final assessment is not open in this release.
+            {course.correctAttempts}/{course.totalAttempts} correct answers. The final assessment opens from the course once every lesson is complete and latest practice is at least 70%.
           </p>
         </article>
       </div>

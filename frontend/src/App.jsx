@@ -13,6 +13,7 @@ import { LevelCoursesPage } from "./pages/LevelCoursesPage";
 import { LevelsPage } from "./pages/LevelsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { PrepPage } from "./pages/PrepPage";
 import { ProgressHomePage, ProgressPage } from "./pages/ProgressPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
@@ -44,6 +45,14 @@ export default function App() {
           element={
             <RequireAuth>
               <AssessmentsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/prep"
+          element={
+            <RequireAuth>
+              <PrepPage />
             </RequireAuth>
           }
         />

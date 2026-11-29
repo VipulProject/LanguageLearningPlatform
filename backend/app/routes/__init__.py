@@ -1,6 +1,13 @@
 from app.routes.admin import AdminCourseResource, AdminLessonResource, AdminUserResource
+from app.routes.assessment import (
+    AssessmentListResource,
+    AssessmentResponseResource,
+    AssessmentResultResource,
+    CourseAssessmentResource,
+)
 from app.routes.auth import LoginResource, MeResource, RegisterResource
 from app.routes.health import HealthResource
+from app.routes.rag import PrepAskResource, PrepDocumentResource
 from app.routes.learning import (
     CourseProgressResource,
     CourseResource,
@@ -26,6 +33,12 @@ def register_routes(api) -> None:
     api.add_resource(LevelCourseResource, "/api/languages/<string:language_id>/courses/<string:level>")
     api.add_resource(CourseResource, "/api/courses/<string:course_id>")
     api.add_resource(CourseProgressResource, "/api/courses/<string:course_id>/progress")
+    api.add_resource(AssessmentListResource, "/api/assessments")
+    api.add_resource(AssessmentResultResource, "/api/courses/<string:course_id>/assessment/result")
+    api.add_resource(AssessmentResponseResource, "/api/courses/<string:course_id>/assessment/responses")
+    api.add_resource(CourseAssessmentResource, "/api/courses/<string:course_id>/assessment")
+    api.add_resource(PrepDocumentResource, "/api/prep/documents")
+    api.add_resource(PrepAskResource, "/api/prep/ask")
     api.add_resource(LessonResource, "/api/lessons/<string:lesson_id>")
     api.add_resource(LessonQuestionResource, "/api/lessons/<string:lesson_id>/questions")
     api.add_resource(CompleteLessonResource, "/api/lessons/<string:lesson_id>/complete")

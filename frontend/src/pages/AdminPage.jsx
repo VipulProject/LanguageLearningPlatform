@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../api/client";
 import { LoadError, Loading } from "../components/ui";
 
@@ -34,7 +35,10 @@ export function AdminPage() {
     <section>
       <p className="eyebrow">Admin</p>
       <h1>Studio lists</h1>
-      <p className="lede">Read-only lists for this phase. Editing the catalog is not part of the desk yet.</p>
+      <p className="lede">
+        Read-only lists for the catalog. Upload IELTS and TOEFL passages from{" "}
+        <Link to="/prep">Exam prep</Link>.
+      </p>
       <h2>People</h2>
       <div className="table-wrap">
         <table>

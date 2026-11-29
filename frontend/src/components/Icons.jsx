@@ -16,6 +16,13 @@ export function Icon({ name }) {
     courses: <path d="M4 7h16M4 12h16M4 17h10" />,
     progress: <path d="M4 19V10M10 19V5M16 19v-7M22 19H2" />,
     assess: <path d="M8 4h8l1 3H7zM7 7l1.2 12h7.6L17 7M9.5 11h5M9.5 15h5" />,
+    prep: (
+      <>
+        <path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" />
+        <path d="M14 3.5V8h4.5" />
+        <path d="M8 12h6M8 16h3" />
+      </>
+    ),
     profile: <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-7 8a7 7 0 0 1 14 0" />,
     settings: <path d="M12 15.5a3.5 3.5 0 1 0-3.5-3.5 3.5 3.5 0 0 0 3.5 3.5zM4.8 12h1.6M17.6 12h1.6M12 4.8v1.6M12 17.6v1.6M6.4 6.4l1.1 1.1M16.5 16.5l1.1 1.1M17.6 6.4l-1.1 1.1M7.5 16.5l-1.1 1.1" />,
     admin: <path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6z" />,

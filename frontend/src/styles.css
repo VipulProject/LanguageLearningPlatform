@@ -229,7 +229,7 @@ h3 { font-size: 1.12rem; }
 .pill-wait { background: var(--clay-soft); color: var(--clay); border-color: transparent; }
 
 .field { display: grid; gap: 6px; margin-bottom: 12px; text-align: left; }
-.field input, .field textarea, .notes {
+.field input, .field textarea, .field select, .notes {
   width: 100%; min-height: 46px; border-radius: 12px;
   border: 1px solid var(--line); background: white; padding: 10px 12px;
 }
@@ -296,6 +296,28 @@ fieldset { border: 0; margin: 0; padding: 0; }
 }
 .activity-list { list-style: none; padding: 0; margin: 0; }
 .big-score { font-size: 3rem; color: var(--teal); margin: 8px 0; }
+.gate-list, .stage-list, .note-list, .chat-log { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.gate-list li, .star-line {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--line);
+}
+.stage-list li {
+  padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--muted);
+}
+.stage-list li.is-active { background: var(--card); color: var(--ink); border-color: var(--teal); }
+.stage-list li.is-done { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.stars { letter-spacing: 0.08em; font-size: 1.25rem; color: #d9cfc2; }
+.stars .is-on { color: var(--clay); }
+.star-table { margin-top: 8px; }
+.chat-bubble { padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.chat-bubble.user { background: var(--teal-soft); border-color: transparent; }
+.chat-bubble p { margin: 0 0 8px; }
+.chat-bubble p:last-child { margin-bottom: 0; }
+.citation { color: var(--muted); font-size: 0.92rem; }
+.exam-toggle { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.note-list h3 { font-size: 1.05rem; margin: 0 0 6px; }
+.note-list article { padding-top: 8px; border-top: 1px solid var(--line); }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin: 8px 0 22px; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; min-width: 480px; }
@@ -582,6 +604,20 @@ th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; colo
 
   .big-score {
     font-size: 2.4rem;
+  }
+
+  .gate-list li,
+  .star-line {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .exam-toggle {
+    width: 100%;
+  }
+
+  .exam-toggle .btn {
+    flex: 1;
   }
 
   .level-card {

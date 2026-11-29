@@ -8,13 +8,13 @@ Lumen is the Language Learning Platform. A learner creates an account, enrolls i
 
 A lesson has spoken phrases, on-screen spelling, and captions. Practice questions sit next to those phrases. The studio keeps a record of attempts and of lessons you mark complete.
 
-This repository is the first working release. It covers accounts, the course catalog, lesson media, practice, and progress. Assessment scoring, retrieval-based tutoring, and an outside language model are planned around the same data model and are not running in this release.
+This repository covers accounts, the course catalog, lesson media, practice, progress, a final assessment for each course, and a separate IELTS/TOEFL prep desk. Assessment and prep answers go through a preview model until you add an OpenAI key. Tutor chat stays off.
 
 ## Objective
 
 The aim is a local studio where someone can learn everyday phrases, practice them, and see how far they have come.
 
-Novice is the open starting level. A later level is meant to open only after the learner passes the level before it. This release does not score those level assessments, so Intermediate and Expert stay locked until that pass exists.
+Novice is the open starting level. Intermediate opens after a passed Novice assessment, and Expert opens after a passed Intermediate assessment. A pass is an overall rating of at least 3 stars.
 
 Lesson audio is generated on the machine from original scripts, so the demo does not depend on downloaded recordings.
 
@@ -30,13 +30,14 @@ Lesson audio is generated on the machine from original scripts, so the demo does
 - When FFmpeg is available, the Spanish “Introducing yourself” lesson and the French “Saying your name” lesson are also stored as video. Otherwise those lessons stay audio.
 - Practice is multiple choice or a short written answer. The server scores the attempt. Wrong answers remain in the history. The expected answer is returned only after the learner submits.
 - A learner can mark a lesson complete and open a progress view with lessons completed and practice accuracy.
-- An administrator can open read-only lists of users, courses, and lessons. The admin account is created on your machine when you seed the catalog. There is no editing desk in this release.
-- The assessment screens explain that the scored level check is not open yet.
+- An administrator can open read-only lists of users, courses, and lessons, and can upload IELTS or TOEFL passages from Exam prep. The admin account is created on your machine when you seed the catalog.
+- A learner can open the final assessment for a course after every lesson is complete and the latest answer on each practice question is at least 70% correct. The studio shows a short loading sequence, then the questions, then star ratings and notes. Three stars overall opens the next level. A retake is not offered in this release.
+- Exam prep is a separate sidebar item. Students can ask about approved passages. Those answers stay inside the uploaded text.
 
 ### Non-functional
 
 - The API and the studio run on this computer only, on `127.0.0.1`. The API uses port 5000. The studio uses port 3000. No administrator rights, Docker, or cloud service are required.
-- This release does not call an outside language model.
+- The studio calls an outside language model only when `LLM_PROVIDER=openai` and a key is present in `backend\.env`. The default preview answers stay on this computer.
 - The studio is a browser app and stays usable on a wide screen, a tablet, and a phone.
 - The API speaks JSON. Passwords are stored as hashes. A session is a signed token that expires after 8 hours and carries only the user id. The role is read from the database on each request.
 - The browser may call only the local studio origins. Responses set basic browser security headers, and API responses are not cached.
@@ -113,7 +114,7 @@ py -3 -m venv .venv
 copy .env.example .env
 ```
 
-Open `backend\.env` in any text editor and replace every placeholder with your own local values before you continue. Use two different secrets, each at least 32 characters. Choose your own admin password of 8 to 128 characters that includes a letter and a number. Leave the language-model key as a placeholder; this release does not use it. Do not commit `backend\.env`.
+Open `backend\.env` in any text editor and replace every placeholder with your own local values before you continue. Use two different secrets, each at least 32 characters. Choose your own admin password of 8 to 128 characters that includes a letter and a number. Leave `LLM_PROVIDER=mock` and leave the language-model key as a placeholder until you want live answers. Do not commit `backend\.env`.
 
 You can make the two secrets with:
 
@@ -149,4 +150,22 @@ npm run dev
 
 Leave that window open. In the browser, open http://127.0.0.1:3000.
 
-Register a student in the studio for the learning path. Sign in with the admin values you stored in `backend\.env` only when you want the read-only admin lists. The seed command prints the admin address you configured. It does not print the password.
+Register a student in the studio for the learning path. Sign in with the admin values you stored in `backend\.env` when you want the admin lists or to upload exam-prep passages. The seed command prints the admin address you configured. It does not print the password.
+
+## Language model
+
+Assessment questions, assessment scoring notes, and exam-prep answers all go through one language-model interface. Embeddings go through a second interface. Routes and the studio never call a provider themselves.
+
+`LLM_PROVIDER=mock` is the default. It returns structured JSON on this computer, so the assessment and exam-prep screens work with no API key. Vectors for uploaded passages are stored in a local index next to the database. That file is not part of the repository.
+
+To use OpenAI later:
+
+1. From `backend`, install the official SDK: `.\.venv\Scripts\python.exe -m pip install openai`
+2. In `backend\.env`, set `LLM_PROVIDER=openai`.
+3. Set `LLM_MODEL` to the chat model you want, such as `gpt-4o-mini`.
+4. Set `EMBEDDING_MODEL` to the embedding model you want, such as `text-embedding-3-small`. Use that same model for uploads and for questions.
+5. Set `OPENAI_API_KEY` to your key from [platform.openai.com](https://platform.openai.com). The account needs billing enabled.
+6. Leave `LLM_BASE_URL` empty to use the official API. Set it only if you point the SDK at another base URL.
+7. Restart the API. Passages uploaded under the preview embeddings should be uploaded again so their vectors match the new model.
+
+The key stays in `backend\.env`. It is not sent to the browser. Invalid JSON is retried up to three times, and the backend waits at most 30 seconds. Star ratings are calculated in the studio from the question scores. A score of at least 3 stars sets the pass that opens the next level.
