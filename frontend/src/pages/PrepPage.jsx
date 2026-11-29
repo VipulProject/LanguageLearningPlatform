@@ -164,30 +164,38 @@ export function PrepPage() {
         </div>
       ) : (
         <>
-          <div className="actions">
-            <div className="field" style={{ minWidth: 180, marginBottom: 0 }}>
-              <label htmlFor="prep-language">Language</label>
-              <select id="prep-language" value={languageId} onChange={(event) => setLanguageId(event.target.value)}>
-                {choices.map((language) => (
-                  <option key={language.id} value={language.id}>
-                    {language.name}
-                  </option>
-                ))}
-              </select>
+          <div className="prep-choice">
+            <div className="prep-choice-row">
+              <label className="prep-choice-item" htmlFor="prep-language">
+                <span>Language</span>
+                <select id="prep-language" value={languageId} onChange={(event) => setLanguageId(event.target.value)}>
+                  {choices.map((language) => (
+                    <option key={language.id} value={language.id}>
+                      {language.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="prep-choice-item">
+                <span id="prep-exam-label">Exam</span>
+                <div className="exam-toggle" role="group" aria-labelledby="prep-exam-label">
+                  {EXAMS.map((exam) => (
+                    <button
+                      key={exam}
+                      type="button"
+                      className={exam === examType ? "btn exam-choice is-selected" : "btn exam-choice"}
+                      aria-pressed={exam === examType}
+                      onClick={() => setExamType(exam)}
+                    >
+                      {exam}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="exam-toggle" role="group" aria-label="Exam">
-              {EXAMS.map((exam) => (
-                <button
-                  key={exam}
-                  type="button"
-                  className={exam === examType ? "btn btn-secondary" : "btn btn-ghost"}
-                  aria-pressed={exam === examType}
-                  onClick={() => setExamType(exam)}
-                >
-                  {exam}
-                </button>
-              ))}
-            </div>
+            <p className="hint">
+              Showing {selected?.name || "your language"} · {examType}. Questions use only passages uploaded for this pair.
+            </p>
           </div>
 
           {isAdmin ? (
