@@ -30,8 +30,16 @@ function GuestHome() {
         <p className="eyebrow">Lumen</p>
         <h1>Language Learning Platform</h1>
         <p className="tagline">Learn · Practice · Progress</p>
-        <p className="lede">
-          Spanish and French are on the shelf. Listen to a lesson, practice the phrases you heard, and move on when each question has an answer. Novice is open in both. The next level waits until you pass the one before it.
+        <p className="welcome-copy">
+          Listen to a lesson.
+          <br />
+          Answer each practice question.
+          <br />
+          Novice is the open level.
+          <br />
+          The next level waits
+          <br />
+          until you pass the one before it.
         </p>
         <div className="stack">
           <Link className="btn btn-primary" to="/register">

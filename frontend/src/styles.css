@@ -131,7 +131,8 @@ h3 { font-size: 1.12rem; }
   text-align: center;
 }
 .auth-card h1 { font-size: 1.85rem; }
-.auth-card .lede, .auth-card .muted { text-align: center; }
+.auth-card .lede, .auth-card .muted, .welcome-copy { text-align: center; }
+.welcome-copy { margin: 2px auto 18px; max-width: 38ch; line-height: 1.7; font-size: 1.05rem; }
 .auth-mark {
   width: 64px; height: 64px; margin: 0 auto 12px;
   border-radius: 18px; background: var(--teal-soft); color: var(--teal);
