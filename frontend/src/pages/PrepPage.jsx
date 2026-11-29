@@ -9,10 +9,9 @@ const EXAMS = ["IELTS", "TOEFL"];
 export function PrepPage() {
   const { user } = useAuth();
   const isAdmin = Boolean(user?.roles?.includes("Admin"));
-  const [languages, setLanguages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [languageId, setLanguageId] = useState("");
+  const [canUsePrep, setCanUsePrep] = useState(false);
   const [examType, setExamType] = useState("IELTS");
   const [documents, setDocuments] = useState([]);
   const [docsError, setDocsError] = useState("");
@@ -36,9 +35,7 @@ export function PrepPage() {
       .then((response) => {
         if (!active) return;
         const rows = response.data.languages || [];
-        setLanguages(rows);
-        const first = rows.find((language) => isAdmin || language.enrolled);
-        if (first) setLanguageId(first.id);
+        setCanUsePrep(isAdmin || rows.some((language) => language.enrolled));
         setLoading(false);
       })
       .catch((error) => {
@@ -52,10 +49,10 @@ export function PrepPage() {
   }, [isAdmin]);
 
   useEffect(() => {
-    if (!languageId) return undefined;
+    if (!canUsePrep) return undefined;
     let active = true;
     api
-      .get("/api/prep/documents", { params: { languageId, examType } })
+      .get("/api/prep/documents", { params: { examType } })
       .then((response) => {
         if (active) {
           setDocuments(response.data.documents || []);
@@ -68,7 +65,7 @@ export function PrepPage() {
     return () => {
       active = false;
     };
-  }, [languageId, examType, uploadNote]);
+  }, [canUsePrep, examType, uploadNote]);
 
   async function onFile(event) {
     const file = event.target.files?.[0];
@@ -91,7 +88,6 @@ export function PrepPage() {
     setUploadNote("");
     try {
       const response = await api.post("/api/prep/documents", {
-        languageId,
         examType,
         title,
         sourceTitle,
@@ -120,7 +116,6 @@ export function PrepPage() {
     setQuestion("");
     try {
       const response = await api.post("/api/prep/ask", {
-        languageId,
         examType,
         question: trimmed,
       });
@@ -143,9 +138,6 @@ export function PrepPage() {
   if (loading) return <Loading label="Opening exam prep" />;
   if (loadError) return <LoadError message={loadError} onRetry={() => window.location.reload()} />;
 
-  const choices = languages.filter((language) => isAdmin || language.enrolled);
-  const selected = choices.find((language) => language.id === languageId);
-
   return (
     <section>
       <p className="eyebrow">Exam prep</p>
@@ -154,10 +146,10 @@ export function PrepPage() {
         This desk is separate from your courses. Questions stay inside material an admin has uploaded for the exam you pick.
       </p>
 
-      {choices.length === 0 ? (
+      {!canUsePrep ? (
         <div className="empty">
           <h2>Enroll to use exam prep</h2>
-          <p>Prep search follows the languages you study.</p>
+          <p>Exam prep opens after you enroll in a course.</p>
           <Link className="btn btn-primary" to="/languages">
             Browse courses
           </Link>
@@ -166,16 +158,6 @@ export function PrepPage() {
         <>
           <div className="prep-choice">
             <div className="prep-choice-row">
-              <label className="prep-choice-item" htmlFor="prep-language">
-                <span>Language</span>
-                <select id="prep-language" value={languageId} onChange={(event) => setLanguageId(event.target.value)}>
-                  {choices.map((language) => (
-                    <option key={language.id} value={language.id}>
-                      {language.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <div className="prep-choice-item">
                 <span id="prep-exam-label">Exam</span>
                 <div className="exam-toggle" role="group" aria-labelledby="prep-exam-label">
@@ -194,14 +176,14 @@ export function PrepPage() {
               </div>
             </div>
             <p className="hint">
-              Showing {selected?.name || "your language"} · {examType}. Questions use only passages uploaded for this pair.
+              Showing the {examType} library. Questions use only passages uploaded for this exam.
             </p>
           </div>
 
           {isAdmin ? (
             <form className="card" onSubmit={upload} style={{ marginTop: 16 }}>
               <h2>Upload prep material</h2>
-              <p className="muted">Admins only. A .txt file or pasted passage is stored for {selected?.name || "this language"}.</p>
+              <p className="muted">Admins only. A .txt file or pasted passage is stored in the {examType} library.</p>
               {uploadError ? <Banner>{uploadError}</Banner> : null}
               {uploadNote ? <Banner kind="good">{uploadNote}</Banner> : null}
               <Field id="prep-title" label="Title" error={uploadFields.title}>
@@ -235,7 +217,7 @@ export function PrepPage() {
             {docsError ? <Banner>{docsError}</Banner> : null}
             {documents.length === 0 ? (
               <p className="muted">
-                No {examType} material is on file for {selected?.name || "this language"} yet.
+                No {examType} material is on file yet.
               </p>
             ) : (
               <ul className="skill-list">

@@ -1,13 +1,19 @@
 """Catalog, enrollment, dashboards, and progress."""
 
-from app.constants import LEVELS
+from app.constants import LEVELS, PREP_LANGUAGE_CODE
 from app.db import transaction
 from app.models.base import utcnow
 from app.models.learning import UserLanguage
 from app.repositories.learning import LearningRepository
 from app.repositories.practice import PracticeRepository
 from app.serialize import iso
-from app.services.access import passed_level_set, require_course, require_language, require_lesson, require_open_level
+from app.services.access import (
+    passed_level_set,
+    require_course,
+    require_course_language,
+    require_lesson,
+    require_open_level,
+)
 from app.services.level_gate import current_level, visible_levels
 from app.services.progress_reader import ProgressReader
 from app.services.transcripts import parse_transcript
@@ -35,6 +41,8 @@ class LearningService:
         with transaction():
             languages = []
             for language in self.learning.list_languages():
+                if language.Code == PREP_LANGUAGE_CODE:
+                    continue
                 enrollment = self.learning.get_enrollment(user_id, language.Id)
                 languages.append(
                     {
@@ -48,7 +56,7 @@ class LearningService:
 
     def level_overview(self, user_id: str, language_id: str) -> dict:
         with transaction():
-            language = require_language(language_id)
+            language = require_course_language(language_id)
             enrollment = self.learning.get_enrollment(user_id, language.Id)
             passed = passed_level_set(user_id, language.Id) if enrollment else set()
             unlocked = visible_levels(passed) if enrollment else set()
@@ -78,7 +86,7 @@ class LearningService:
 
     def enroll(self, user_id: str, language_id: str) -> tuple[dict, int]:
         with transaction():
-            language = require_language(language_id)
+            language = require_course_language(language_id)
             existing = self.learning.get_enrollment(user_id, language.Id)
             created = False
             if existing is None:

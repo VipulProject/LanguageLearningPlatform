@@ -10,14 +10,15 @@ from app.ai.contracts import validate_rag_answer
 from app.ai.json_call import call_json
 from app.ai.vector_store import LocalVectorStore
 from app.config import INSTANCE_DIR, current_settings
-from app.constants import EXAM_TYPES, RAG_APPROVED, RAG_SUPERSEDED
+from app.constants import EXAM_TYPES, PREP_LANGUAGE_CODE, PREP_LANGUAGE_NAME, RAG_APPROVED, RAG_SUPERSEDED
 from app.db import transaction
 from app.errors import AppError
+from app.models.learning import Language
 from app.models.rag import RAGDocument, RAGDocumentChunk
+from app.repositories.learning import LearningRepository
 from app.repositories.rag import RagRepository
-from app.services.access import require_enrolled, require_language
 from app.services.learner_context import clip
-from app.validation import parse_id, validation_error
+from app.validation import validation_error
 
 _RAG_SYSTEM = (
     "Answer only from the supplied chunks. Return JSON with answer (string) and "
@@ -48,6 +49,13 @@ def _lexical_rank(chunks: list[RAGDocumentChunk], question: str, limit: int = 3)
     return [chunk for _score, chunk in scored[:limit]]
 
 
+def _require_prep_student(user_id: str, is_admin: bool) -> None:
+    if is_admin:
+        return
+    if not LearningRepository().list_enrollments(user_id):
+        raise AppError("Enroll in a course before you use exam prep.", status=403, code="not_enrolled")
+
+
 class RagService:
     def __init__(self, repository=None, llm=None, embeddings=None, vectors=None):
         self.repository = repository or RagRepository()
@@ -69,15 +77,38 @@ class RagService:
             self.embeddings = build_embeddings()
         return self.embeddings
 
-    def list_documents(self, user_id: str, language_id: str, exam_type: str, is_admin: bool) -> dict:
-        language_id = parse_id(language_id, "language")
+    def _english_library(self) -> Language:
+        learning = LearningRepository()
+        language = learning.get_language_by_code(PREP_LANGUAGE_CODE)
+        if language is None:
+            language = learning.add(Language(Code=PREP_LANGUAGE_CODE, Name=PREP_LANGUAGE_NAME))
+        for exam in EXAM_TYPES:
+            grouped: dict[str, list[RAGDocument]] = {}
+            for document in self.repository.list_documents(exam_type=exam):
+                grouped.setdefault(document.SourceTitle.casefold(), []).append(document)
+            for group in grouped.values():
+                ordered = sorted(group, key=lambda item: (item.Created, item.Id))
+                latest = ordered[-1]
+                for index, document in enumerate(ordered, start=1):
+                    status = RAG_APPROVED if document is latest else RAG_SUPERSEDED
+                    if (
+                        document.LanguageId != language.Id
+                        or document.Version != index
+                        or document.ApprovalStatus != status
+                    ):
+                        document.LanguageId = language.Id
+                        document.Version = index
+                        document.ApprovalStatus = status
+                        self.repository.touch(document)
+        return language
+
+    def list_documents(self, user_id: str, exam_type: str, is_admin: bool) -> dict:
         exam = _exam(exam_type)
         if not exam:
             raise validation_error({"examType": "Choose IELTS or TOEFL."})
         with transaction():
-            language = require_language(language_id)
-            if not is_admin:
-                require_enrolled(user_id, language.Id)
+            language = self._english_library()
+            _require_prep_student(user_id, is_admin)
             documents = [
                 document
                 for document in self.repository.list_documents(language.Id, exam)
@@ -91,17 +122,11 @@ class RagService:
             }
 
     def upload(self, user_id: str, payload: dict) -> tuple[dict, int]:
-        language_id = payload.get("languageId")
         title = payload.get("title")
         source = payload.get("sourceTitle")
         text = payload.get("text")
         exam = _exam(payload.get("examType"))
         fields = {}
-        try:
-            language_id = parse_id(language_id, "language")
-        except AppError:
-            fields["languageId"] = "Choose a language."
-            language_id = None
         if not isinstance(title, str) or not 1 <= len(title.strip()) <= 200:
             fields["title"] = "Enter a title of 1 to 200 characters."
         if not isinstance(source, str) or not 1 <= len(source.strip()) <= 200:
@@ -123,7 +148,7 @@ class RagService:
         if len(vectors) != len(parts):
             raise AppError("The embedding request did not complete. Try again.", status=502, code="model_output")
         with transaction():
-            language = require_language(language_id)
+            language = self._english_library()
             version = 1
             for existing in self.repository.list_documents(language.Id, exam):
                 if existing.SourceTitle.casefold() != source.casefold():
@@ -159,11 +184,6 @@ class RagService:
         question = payload.get("question")
         exam = _exam(payload.get("examType"))
         fields = {}
-        try:
-            language_id = parse_id(payload.get("languageId"), "language")
-        except AppError:
-            fields["languageId"] = "Choose a language."
-            language_id = None
         if not exam:
             fields["examType"] = "Choose IELTS or TOEFL."
         if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
@@ -173,9 +193,8 @@ class RagService:
         question = question.strip()
         settings = current_settings()
         with transaction():
-            language = require_language(language_id)
-            if not is_admin:
-                require_enrolled(user_id, language.Id)
+            language = self._english_library()
+            _require_prep_student(user_id, is_admin)
             documents = {
                 document.Id: document
                 for document in self.repository.list_documents(language.Id, exam)
@@ -186,7 +205,7 @@ class RagService:
         if not chunks:
             return {
                 "answer": (
-                    f"No approved {exam} material is on file for {language.Name} yet. "
+                    f"No approved {exam} material is on file yet. "
                     "An admin can upload a passage from Exam prep."
                 ),
                 "citations": [],
@@ -202,7 +221,7 @@ class RagService:
             selected = _lexical_rank(chunks, question)
         packet = {
             "examType": exam,
-            "language": language.Name,
+            "language": PREP_LANGUAGE_NAME,
             "question": question,
             "chunks": [
                 {

@@ -12,7 +12,6 @@ class PrepDocumentResource(Resource):
         with authenticated() as user:
             return RagService().list_documents(
                 user.Id,
-                request.args.get("languageId", ""),
                 request.args.get("examType", ""),
                 ROLE_ADMIN in g.roles,
             )

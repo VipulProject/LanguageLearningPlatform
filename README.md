@@ -32,7 +32,7 @@ Lesson audio is generated on the machine from original scripts, so the demo does
 - A learner can mark a lesson complete and open a progress view with lessons completed and practice accuracy.
 - An administrator can open read-only lists of users, courses, and lessons, and can upload IELTS or TOEFL passages from Exam prep. The admin account is created on your machine when you seed the catalog.
 - A learner can open the final assessment for a course after every lesson is complete and the latest answer on each practice question is at least 70% correct. The studio shows a short loading sequence, then the questions, then star ratings and notes. Three stars overall opens the next level. A retake is not offered in this release.
-- Exam prep is a separate sidebar item. Students can ask about approved passages. Those answers stay inside the uploaded text.
+- Exam prep is a separate sidebar item. IELTS and TOEFL each have one English library. Students choose the exam and can ask about approved passages. Those answers stay inside the uploaded text.
 
 ### Non-functional
 

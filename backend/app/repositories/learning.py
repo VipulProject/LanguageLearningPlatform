@@ -22,6 +22,10 @@ class LearningRepository(BaseRepository):
         stmt = select(Language).where(Language.Id == language_id, Language.Deleted.is_(None))
         return self.session.scalars(stmt).first()
 
+    def get_language_by_code(self, code: str) -> Language | None:
+        stmt = select(Language).where(Language.Code == code, Language.Deleted.is_(None))
+        return self.session.scalars(stmt).first()
+
     def get_enrollment(self, user_id: str, language_id: str) -> UserLanguage | None:
         stmt = select(UserLanguage).where(
             UserLanguage.UserId == user_id,
