@@ -36,7 +36,7 @@ function SideNav({ items, pathname, onNavigate, onSignOut, navId }) {
         <span className="brand-mark">L</span>
         <span className="brand-copy">
           <strong>Lumen</strong>
-          <span>Language studio</span>
+          <span>Language lessons</span>
         </span>
       </Link>
       <nav id={navId} className="side-nav" aria-label="Primary">

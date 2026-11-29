@@ -87,7 +87,7 @@ function StudioHome() {
         <div>
           <p className="eyebrow">Home</p>
           <h1>Welcome back, {user.firstName}.</h1>
-          <p className="lede">Continue your language learning journey.</p>
+          <p className="lede">Keep going with your lessons.</p>
         </div>
       </header>
       {next ? (
@@ -117,7 +117,7 @@ function StudioHome() {
       )}
 
       <div className="section-head">
-        <h2 className="section-title">Select a language to start</h2>
+        <h2 className="section-title">Choose a language</h2>
         <label className="lang-search">
           <span className="sr-only">Search languages</span>
           <Icon name="search" />
@@ -145,7 +145,7 @@ function StudioHome() {
             <Link key={language.id} className="lang-card" to={`/languages/${language.id}`}>
               <LanguageMark code={language.code} />
               <strong>{language.name}</strong>
-              <span className="muted">{language.enrolled ? "Enrolled · choose a level" : "Not enrolled yet"}</span>
+              <span className="muted">{language.enrolled ? "Enrolled. Pick a level." : "Not enrolled yet"}</span>
             </Link>
           ))}
         </div>

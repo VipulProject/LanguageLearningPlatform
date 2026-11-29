@@ -73,7 +73,9 @@ export function ProgressPage({ courseId: forcedId }) {
       </p>
       <h1>Learning progress</h1>
       <p className="lede">
-        Practice accuracy counts every answer you submit. Completing a lesson means you answered each question at least once.
+        Practice accuracy counts every answer you send.
+        <br />
+        A lesson is complete when you have answered each question at least once.
       </p>
       <div className="progress-grid">
         <article className="card">
@@ -112,8 +114,13 @@ export function ProgressPage({ courseId: forcedId }) {
             ))}
           </ul>
           <p className="hint">
-            Practice accuracy {course.practiceAccuracy == null ? "starts after the first answer" : `is ${course.practiceAccuracy}%`} ·{" "}
-            {course.correctAttempts}/{course.totalAttempts} correct answers. The final assessment opens from the course once every lesson is complete and latest practice is at least 70%.
+            {course.practiceAccuracy == null
+              ? "Practice accuracy starts after your first answer."
+              : `Practice accuracy is ${course.practiceAccuracy}%.`}{" "}
+            <span className="nowrap">
+              {course.correctAttempts} of {course.totalAttempts} answers are correct.
+            </span>{" "}
+            The final test opens when every lesson is complete and your latest practice <span className="nowrap">is at least 70%</span>.
           </p>
         </article>
       </div>

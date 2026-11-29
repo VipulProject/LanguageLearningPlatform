@@ -86,7 +86,9 @@ export function AssessmentsPage() {
       <p className="eyebrow">Assessments</p>
       <h1>Final module assessment</h1>
       <p className="lede">
-        Each course ends with its own assessment. Finish every lesson and reach 70% on practice, then take the check. Three stars overall opens the next level.
+        Each course has a final test. Finish every lesson first.
+        <br />
+        Your latest practice must be at least 70%. Three stars overall opens the next level.
       </p>
       {courses.length === 0 ? (
         <div className="empty">

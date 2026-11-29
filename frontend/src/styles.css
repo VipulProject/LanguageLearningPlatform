@@ -142,6 +142,7 @@ h3 { font-size: 1.12rem; }
 
 .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; color: var(--teal); font-weight: 700; margin: 0 0 0.35rem; }
 .lede { font-size: 1.05rem; max-width: 68ch; }
+.nowrap { white-space: nowrap; }
 .muted, .hint { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .stack { display: grid; gap: 16px; }
