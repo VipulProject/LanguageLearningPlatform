@@ -40,6 +40,20 @@ export function Icon({ name }) {
         <path d="M18 6 6 18" />
       </>
     ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M16 16.5 20 20.5" />
+      </>
+    ),
+    check: <path d="M5 12.5 9.2 17 19 7" />,
+    layers: (
+      <>
+        <path d="M12 3 3 8l9 5 9-5-9-5z" />
+        <path d="m3 12 9 5 9-5" />
+        <path d="m3 16 9 5 9-5" />
+      </>
+    ),
   };
   return <svg {...common}>{paths[name]}</svg>;
 }

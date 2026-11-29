@@ -158,6 +158,25 @@ h3 { font-size: 1.12rem; }
 .card, .panel, .empty { padding: 22px; }
 .empty { margin-top: 8px; }
 .section-title { margin: 26px 0 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 26px 0 12px; }
+.section-head .section-title { margin: 0; }
+.lang-search { position: relative; flex: 0 1 280px; }
+.lang-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.lang-search input {
+  width: 100%; min-height: 44px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); padding: 0 14px 0 40px;
+}
+.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat-badge {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto;
+}
+.stat-badge.teal { background: var(--teal-soft); color: var(--teal); }
+.stat-badge.clay { background: var(--clay-soft); color: var(--clay); }
+.stat-badge.good { background: var(--good-soft); color: var(--good); }
+.progress-note {
+  margin: 14px 0 0; padding: 14px 16px; background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid var(--clay); border-radius: 14px; font-size: 1.05rem;
+}
 
 .lang-grid, .level-grid, .stat-grid, .info-grid { display: grid; gap: 14px; }
 .lang-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -372,6 +391,8 @@ th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; colo
   .side-nav a, .side-signout { padding: 0 10px; gap: 8px; font-size: 0.95rem; }
   .studio-top { padding: 12px 18px; }
   .studio-content { width: min(1080px, calc(100% - 36px)); padding: 22px 0 40px; }
+  .section-head { align-items: stretch; flex-direction: column; }
+  .lang-search { flex-basis: auto; width: 100%; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .level-grid, .info-grid { grid-template-columns: repeat(2, 1fr); }
   .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

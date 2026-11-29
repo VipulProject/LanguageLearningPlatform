@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGet } from "../api/useGet";
 import { useAuth } from "../auth/AuthContext";
+import { Icon } from "../components/Icons";
 import { LanguageMark, LoadError, Loading } from "../components/ui";
 import { flattenCourses } from "../format";
 
@@ -50,6 +51,7 @@ function StudioHome() {
   const { user } = useAuth();
   const dashboard = useGet("/api/dashboard");
   const catalog = useGet("/api/languages");
+  const [languageQuery, setLanguageQuery] = useState("");
 
   if ((dashboard.loading && !dashboard.data) || (catalog.loading && !catalog.data)) {
     return <Loading label="Gathering your progress" />;
@@ -68,10 +70,16 @@ function StudioHome() {
 
   const courses = flattenCourses(dashboard.data);
   const lessonsCompleted = courses.reduce((sum, course) => sum + course.lessonsCompleted, 0);
+  const lessonsTotal = courses.reduce((sum, course) => sum + course.lessonsTotal, 0);
   const accuracies = courses.map((course) => course.practiceAccuracy).filter((value) => value != null);
   const accuracy = accuracies.length ? Math.round(accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length) : null;
   const next = courses.find((course) => course.continueLesson);
   const languages = catalog.data.languages || [];
+  const query = languageQuery.trim().toLowerCase();
+  const visibleLanguages = languages.filter((language) => {
+    if (!query) return true;
+    return language.name.toLowerCase().includes(query) || language.code.toLowerCase().includes(query);
+  });
 
   return (
     <section>
@@ -108,15 +116,32 @@ function StudioHome() {
         </article>
       )}
 
-      <h2 className="section-title">Select a language to start</h2>
+      <div className="section-head">
+        <h2 className="section-title">Select a language to start</h2>
+        <label className="lang-search">
+          <span className="sr-only">Search languages</span>
+          <Icon name="search" />
+          <input
+            type="search"
+            value={languageQuery}
+            placeholder="Search name or code"
+            onChange={(event) => setLanguageQuery(event.target.value)}
+          />
+        </label>
+      </div>
       {languages.length === 0 ? (
         <div className="empty">
           <h2>The catalog is empty</h2>
           <p>Run the seed script on the backend, then refresh this page.</p>
         </div>
+      ) : visibleLanguages.length === 0 ? (
+        <div className="empty">
+          <h2>No language matches</h2>
+          <p>Nothing matches that search. Try a name, or a code such as FR or ES.</p>
+        </div>
       ) : (
         <div className="lang-grid">
-          {languages.map((language) => (
+          {visibleLanguages.map((language) => (
             <Link key={language.id} className="lang-card" to={`/languages/${language.id}`}>
               <LanguageMark code={language.code} />
               <strong>{language.name}</strong>
@@ -129,30 +154,49 @@ function StudioHome() {
       <h2 className="section-title">Your learning progress</h2>
       <div className="stat-grid">
         <article className="stat-card">
-          <strong>{courses.length}</strong>
+          <div className="stat-top">
+            <strong>{courses.length}</strong>
+            <span className="stat-badge teal" aria-hidden="true">
+              <Icon name="layers" />
+            </span>
+          </div>
           <span>{courses.length === 1 ? "Active course" : "Active courses"}</span>
         </article>
         <article className="stat-card">
-          <strong>{lessonsCompleted}</strong>
+          <div className="stat-top">
+            <strong>{lessonsCompleted}</strong>
+            <span className="stat-badge good" aria-hidden="true">
+              <Icon name="check" />
+            </span>
+          </div>
           <span>{lessonsCompleted === 1 ? "Lesson completed" : "Lessons completed"}</span>
         </article>
         <article className="stat-card">
-          <strong>0</strong>
+          <div className="stat-top">
+            <strong>0</strong>
+            <span className="stat-badge clay" aria-hidden="true">
+              <Icon name="assess" />
+            </span>
+          </div>
           <span>Assessments taken</span>
         </article>
         <article className="stat-card">
-          <strong>{accuracy == null ? "—" : `${accuracy}%`}</strong>
+          <div className="stat-top">
+            <strong>{accuracy == null ? "—" : `${accuracy}%`}</strong>
+            <span className="stat-badge teal" aria-hidden="true">
+              <Icon name="progress" />
+            </span>
+          </div>
           <span>Practice accuracy</span>
         </article>
       </div>
       {courses.length > 0 ? (
-        <p className="hint">
-          {`${lessonsCompleted} of ${courses.reduce((sum, course) => sum + course.lessonsTotal, 0)} open lessons are complete${
-            accuracy == null ? "." : `. ${accuracy}% of submitted answers are correct.`
-          }`}
+        <p className="progress-note">
+          You've completed {lessonsCompleted} of {lessonsTotal} open lessons.
+          {accuracy == null ? "" : ` ${accuracy}% of submitted answers are correct.`}
         </p>
       ) : (
-        <p className="hint">Enroll in a language to open Novice. Assessments are not part of this release, so that count stays at zero.</p>
+        <p className="progress-note">Enroll in a language to open Novice. Assessments are not part of this release, so that count stays at zero.</p>
       )}
     </section>
   );
