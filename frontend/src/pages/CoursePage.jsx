@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useGet } from "../api/useGet";
-import { BackLink, LoadError, Loading } from "../components/ui";
+import { BackLink, LanguageMark, LoadError, Loading } from "../components/ui";
 import { percent } from "../format";
 
 export function CoursePage() {
@@ -21,16 +21,19 @@ export function CoursePage() {
     <section>
       <BackLink to={`/languages/${data.language.id}`}>Back to levels</BackLink>
       <header className="page-head">
-        <div>
-          <p className="eyebrow">
-            {data.language.name} · {data.level}
-          </p>
-          <h1>{data.title}</h1>
-          <p className="lede">
-            {data.practiceAccuracy == null
-              ? `${data.lessonsCompleted} / ${data.lessonsTotal} lessons complete. Practice a lesson to start your accuracy.`
-              : `${data.lessonsCompleted} / ${data.lessonsTotal} lessons complete. Practice accuracy ${data.practiceAccuracy}%.`}
-          </p>
+        <div className="course-hero">
+          <LanguageMark code={data.language.code} />
+          <div>
+            <p className="eyebrow">
+              {data.language.name} · {data.level}
+            </p>
+            <h1>{data.title}</h1>
+            <p className="lede">
+              {data.practiceAccuracy == null
+                ? `${data.lessonsCompleted} / ${data.lessonsTotal} lessons complete. Practice a lesson to start your accuracy.`
+                : `${data.lessonsCompleted} / ${data.lessonsTotal} lessons complete. Practice accuracy ${data.practiceAccuracy}%.`}
+            </p>
+          </div>
         </div>
         <div className="percent-block">
           <strong>{doneWidth}%</strong>
@@ -40,6 +43,9 @@ export function CoursePage() {
       <div className="meter" aria-label="Course completion">
         <span style={{ width: `${doneWidth}%` }} />
       </div>
+      <p className="page-guide">
+        Open a lesson from a chapter. A lesson is complete after you answer each practice question once and mark it complete. The final assessment stays closed until every lesson is done and your latest practice is at least 70%.
+      </p>
       <div className="actions" style={{ marginTop: 14 }}>
         {data.continueLesson ? (
           <Link className="btn btn-primary" to={`/lessons/${data.continueLesson.id}`}>

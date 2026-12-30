@@ -24,7 +24,12 @@ export function monogram(code) {
 
 export function flattenCourses(dashboard) {
   return (dashboard?.languages || []).flatMap((language) =>
-    (language.courses || []).map((course) => ({ ...course, languageName: language.name, languageId: language.id }))
+    (language.courses || []).map((course) => ({
+      ...course,
+      languageName: language.name,
+      languageId: language.id,
+      languageCode: language.code,
+    }))
   );
 }
 

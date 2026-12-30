@@ -152,6 +152,9 @@ export function LessonPage() {
         </div>
         <span className={completed ? "pill pill-ok" : "pill"}>{completed ? "Complete" : "In progress"}</span>
       </header>
+      <p className="page-guide">
+        Play the lesson, then answer every practice question at least once. You can mark the lesson complete only after each question has an answer. Notes stay in this browser.
+      </p>
       <div className="tabs" role="tablist" aria-label="Lesson">
         {TABS.map((item) => (
           <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} onClick={() => selectTab(item.id)}>
@@ -162,7 +165,7 @@ export function LessonPage() {
 
       {tab === "content" ? (
         <div role="tabpanel" id="panel-content" aria-labelledby="tab-content">
-          <div className="stage">
+          <div className="card stage">
             <div className="stage-phrase" aria-live="polite">
               <p className="phrase">{activeCue ? activeCue.phrase : "Listen"}</p>
               <p className="gloss">{activeCue ? activeCue.gloss : "Play the lesson, or choose a phrase in the table."}</p>

@@ -17,6 +17,7 @@ export function ProgressHomePage() {
     <section>
       <p className="eyebrow">Progress</p>
       <h1>Learning progress</h1>
+      <p className="lede">Each open course has its own lesson count and practice accuracy. Open a course to see the full progress view.</p>
       {courses.length === 0 ? (
         <div className="empty">
           <h2>Nothing to track yet</h2>

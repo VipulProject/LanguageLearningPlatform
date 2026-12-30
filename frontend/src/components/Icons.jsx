@@ -54,6 +54,22 @@ export function Icon({ name }) {
         <path d="m3 16 9 5 9-5" />
       </>
     ),
+    cap: (
+      <>
+        <path d="M3 10.5 12 6l9 4.5-9 4.5-9-4.5z" />
+        <path d="M7 12.2v4.1c0 .8 2.2 2.2 5 2.2s5-1.4 5-2.2v-4.1" />
+        <path d="M21 10.5v5" />
+      </>
+    ),
+    chevron: <path d="m9 6 6 6-6 6" />,
+    sprout: (
+      <>
+        <path d="M12 21V11" />
+        <path d="M12 13c-4 0-6-3-6-6 4 0 6 2 6 6z" />
+        <path d="M12 11c4 0 6-3 6-6-4 0-6 2-6 6z" />
+      </>
+    ),
+    star: <path d="m12 3.5 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.8 7.2 18.4l.9-5.4L4.2 9.2l5.4-.8z" />,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
