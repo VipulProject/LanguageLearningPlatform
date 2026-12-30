@@ -33,7 +33,9 @@ function SideNav({ items, pathname, onNavigate, onSignOut, navId }) {
   return (
     <>
       <Link className="brand" to="/" onClick={onNavigate}>
-        <span className="brand-mark">L</span>
+        <span className="brand-mark">
+          <Icon name="cap" />
+        </span>
         <span className="brand-copy">
           <strong>Lumen</strong>
           <span>Language lessons</span>
@@ -128,6 +130,9 @@ export function Layout() {
         </a>
         <header className="guest-top">
           <Link className="wordmark" to="/">
+            <span className="brand-mark">
+              <Icon name="cap" />
+            </span>
             Lumen
           </Link>
           <nav className="guest-nav" aria-label="Account">
@@ -176,7 +181,9 @@ export function Layout() {
             <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
           </button>
           <Link className="mobile-brand" to="/">
-            <span className="brand-mark">L</span>
+            <span className="brand-mark">
+              <Icon name="cap" />
+            </span>
             <strong>Lumen</strong>
           </Link>
           <Link className="user-chip" to="/profile">

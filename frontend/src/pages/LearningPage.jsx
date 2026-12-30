@@ -16,7 +16,7 @@ export function LearningPage() {
     <section>
       <p className="eyebrow">My Learning</p>
       <h1>Pick up where you left off</h1>
-      <p className="lede">These are the courses your current level lets you open.</p>
+      <p className="lede">These are the courses your current level lets you open. Continue a lesson, or open the course outline.</p>
       {courses.length === 0 ? (
         <div className="empty">
           <h2>No course is open yet</h2>
@@ -29,7 +29,7 @@ export function LearningPage() {
         <div className="stack learn-list">
           {courses.map((course) => (
             <article key={course.id} className="card learn-card">
-              <LanguageMark code={course.language?.code} />
+              <LanguageMark code={course.language?.code || course.languageCode} />
               <div className="learn-body">
                 <p className="eyebrow">
                   {course.languageName} · {course.level}

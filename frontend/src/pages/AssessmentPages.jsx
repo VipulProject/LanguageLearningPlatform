@@ -324,6 +324,24 @@ export function AssessmentPage() {
               <p className="lede">
                 The assessment opens when every lesson is complete and your latest answer on each practice question is at least 70% correct.
               </p>
+              <div className="info-grid" style={{ margin: "16px 0" }}>
+                <div className="info-tile">
+                  <strong>
+                    {data.gate.lessonsCompleted}/{data.gate.lessonsTotal}
+                  </strong>
+                  <span>Lessons complete</span>
+                </div>
+                <div className="info-tile">
+                  <strong>
+                    {data.gate.practicePercent}% · need {data.gate.practiceRequired}%
+                  </strong>
+                  <span>Latest practice</span>
+                </div>
+                <div className="info-tile">
+                  <strong>3 stars</strong>
+                  <span>Overall rating that opens the next level</span>
+                </div>
+              </div>
               <GateList gate={data.gate} />
               {error ? <Banner>{error}</Banner> : null}
               <div className="actions" style={{ marginTop: 16 }}>
@@ -378,10 +396,12 @@ export function ResultsPage() {
         {course.language.name} · {course.level}
       </p>
       <h1>Assessment results</h1>
+      <p className="lede">Completed on {course.title}. Three stars overall opens the next level. A retake is not offered in this release.</p>
       <div className="results-grid">
         <article className="card">
           <h2>{ratings.passed ? "Level opened" : "Next level stays locked"}</h2>
           <Stars value={ratings.overall} />
+          <p className="big-score">{ratings.overall} / 5</p>
           <p>{ratings.summary}</p>
           <p className="muted">Stars come from the question scores. The model does not assign them.</p>
           <div className="star-table">

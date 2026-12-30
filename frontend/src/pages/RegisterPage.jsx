@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { Icon } from "../components/Icons";
 import { Banner, Field } from "../components/ui";
 import { emailProblem, nameProblem, passwordProblem } from "../validation";
 
@@ -52,10 +53,11 @@ export function RegisterPage() {
     <section className="auth-stage">
       <form className="auth-card" onSubmit={onSubmit} noValidate>
         <div className="auth-mark" aria-hidden="true">
-          L
+          <Icon name="cap" />
         </div>
         <h1>Create your studio</h1>
         <p className="tagline">A student account. Then Novice.</p>
+        <p className="auth-help">Use a real email you can remember. The password needs 8 to 128 characters, with a letter and a number.</p>
         {error ? <Banner>{error}</Banner> : null}
         <Field id="firstName" label="First name" error={fields.firstName}>
           <input id="firstName" autoComplete="given-name" value={values.firstName} onChange={(event) => update("firstName", event.target.value)} />

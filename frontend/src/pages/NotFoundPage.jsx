@@ -9,7 +9,7 @@ export function NotFoundPage() {
     <section className="trouble">
       <p className="eyebrow">Page not found</p>
       <h1>That page is not in the studio.</h1>
-      <p className="lede">The address may be mistyped. Home, courses, and progress are still in the sidebar.</p>
+      <p className="lede">The address may be mistyped. Home, courses, exam prep, and progress are still in the sidebar after you sign in.</p>
       <div className="actions">
         <Link className="btn btn-primary" to="/">
           Back to home

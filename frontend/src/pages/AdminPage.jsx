@@ -39,6 +39,7 @@ export function AdminPage() {
         Read-only lists for the catalog. Upload IELTS and TOEFL passages from{" "}
         <Link to="/prep">Exam prep</Link>.
       </p>
+      <p className="page-guide">These tables show the people, courses, and lessons stored on this computer. They cannot be edited here.</p>
       <h2>People</h2>
       <div className="table-wrap">
         <table>

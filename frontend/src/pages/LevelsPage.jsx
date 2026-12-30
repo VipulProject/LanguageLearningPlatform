@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/client";
 import { useGet } from "../api/useGet";
-import { BackLink, Banner, IconLock, LoadError, Loading } from "../components/ui";
+import { Icon } from "../components/Icons";
+import { BackLink, Banner, IconLock, LanguageMark, LoadError, Loading } from "../components/ui";
 import { LEVEL_BLURB } from "../format";
+
+const LEVEL_ICON = { Novice: "sprout", Intermediate: "progress", Expert: "star" };
 
 export function LevelsPage() {
   const { languageId } = useParams();
@@ -34,13 +37,18 @@ export function LevelsPage() {
   return (
     <section>
       <BackLink to="/languages">Back to languages</BackLink>
-      <p className="eyebrow">{data.language.name}</p>
-      <h1>{data.enrolled ? "Choose your level to continue" : `Enroll in ${data.language.name}`}</h1>
-      <p className="lede">
-        {data.currentLevel
-          ? `Your current level is ${data.currentLevel}. Passing a level opens the next one.`
-          : "Novice is the entry level. Intermediate and Expert stay locked until the previous level is passed."}
-      </p>
+      <div className="course-hero">
+        <LanguageMark code={data.language.code} />
+        <div>
+          <p className="eyebrow">{data.language.name}</p>
+          <h1>{data.enrolled ? "Choose your level to continue" : `Enroll in ${data.language.name}`}</h1>
+          <p className="lede">
+            {data.currentLevel
+              ? `Your current level is ${data.currentLevel}. Passing a level with at least 3 stars opens the next one.`
+              : "Novice is the entry level. Intermediate and Expert stay locked until the previous level is passed."}
+          </p>
+        </div>
+      </div>
       {message ? <Banner>{message}</Banner> : null}
       {!data.enrolled ? (
         <button className="btn btn-primary" type="button" onClick={enroll} disabled={busy}>
@@ -54,7 +62,7 @@ export function LevelsPage() {
           return (
             <article key={level.name} className={level.unlocked ? "level-card" : "level-card is-locked"}>
               <div className="level-icon" aria-hidden="true">
-                {level.unlocked ? level.name.slice(0, 1) : <IconLock />}
+                {level.unlocked ? <Icon name={LEVEL_ICON[level.name] || "layers"} /> : <IconLock />}
               </div>
               <h2>{level.name}</h2>
               <p>{LEVEL_BLURB[level.name] || `${level.courseCount} courses`}</p>

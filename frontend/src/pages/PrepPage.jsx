@@ -145,6 +145,7 @@ export function PrepPage() {
       <p className="lede">
         This desk is separate from your courses. Questions stay inside material an admin has uploaded for the exam you pick.
       </p>
+      <p className="page-guide">Choose IELTS or TOEFL. Each exam has its own English library. Ask only about passages that are already on file.</p>
 
       {!canUsePrep ? (
         <div className="empty">

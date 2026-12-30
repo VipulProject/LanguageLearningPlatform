@@ -16,16 +16,22 @@ export function LanguagesPage() {
       <p className="eyebrow">Courses</p>
       <h1>Choose a language</h1>
       <p className="lede">Spanish and French each open at Novice. The next level stays locked until that Novice course is passed.</p>
+      <p className="page-guide">Pick a language to see its levels. You enroll once, then study the courses that your current level lets you open.</p>
       {languages.length === 0 ? (
         <div className="empty">
           <h2>The catalog is empty</h2>
-          <p>Run the seed script on the backend, then refresh this page.</p>
+          <p>The language catalog has not been loaded on this computer yet. Ask an administrator to seed it, then refresh this page.</p>
         </div>
       ) : (
         <div className="lang-grid">
           {languages.map((language) => (
             <Link key={language.id} className="lang-card" to={`/languages/${language.id}`}>
-              <LanguageMark code={language.code} />
+              <div className="lang-card-top">
+                <LanguageMark code={language.code} />
+                <span className="lang-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </div>
               <strong>{language.name}</strong>
               <span className="muted">{language.code.toUpperCase()} · {language.enrolled ? "Choose a level" : "Enroll to begin"}</span>
             </Link>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { Icon } from "../components/Icons";
 import { Banner, Field } from "../components/ui";
 import { emailProblem } from "../validation";
 
@@ -55,10 +56,11 @@ export function LoginPage() {
     <section className="auth-stage">
       <form className="auth-card" onSubmit={onSubmit} noValidate>
         <div className="auth-mark" aria-hidden="true">
-          L
+          <Icon name="cap" />
         </div>
         <h1>Language Learning Platform</h1>
         <p className="tagline">Learn · Practice · Progress</p>
+        <p className="auth-help">Sign in with the email and password for your Lumen account. Progress stays on this computer.</p>
         {!apiUp ? <Banner>The studio API is not running. Start the backend, then refresh this page.</Banner> : null}
         {error ? <Banner>{error}</Banner> : null}
         <Field id="email" label="Email">

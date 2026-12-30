@@ -10,14 +10,31 @@ export function BackLink({ to, children }) {
 
 export function LanguageMark({ code }) {
   const key = (code || "").toLowerCase();
-  const bands = key === "fr" ? ["#3d5a80", "#f7f1e4", "#9d3a24"] : ["#9d3a24", "#e4c56a", "#9d3a24"];
   const label = (code || "?").slice(0, 2).toUpperCase();
+  if (key === "fr") {
+    return (
+      <span className="flag" aria-hidden="true">
+        <svg viewBox="0 0 3 2" preserveAspectRatio="none">
+          <rect width="1" height="2" fill="#002395" />
+          <rect x="1" width="1" height="2" fill="#ffffff" />
+          <rect x="2" width="1" height="2" fill="#ed2939" />
+        </svg>
+      </span>
+    );
+  }
+  if (key === "es") {
+    return (
+      <span className="flag" aria-hidden="true">
+        <svg viewBox="0 0 3 2" preserveAspectRatio="none">
+          <rect width="3" height="2" fill="#c60b1e" />
+          <rect y="0.5" width="3" height="1" fill="#ffc400" />
+        </svg>
+      </span>
+    );
+  }
   return (
     <span className="flag" aria-hidden="true">
-      {bands.map((color, index) => (
-        <span key={`${label}-${index}`} style={{ background: color }} />
-      ))}
-      <span className="flag-code">{label}</span>
+      <span className="flag-fallback">{label}</span>
     </span>
   );
 }

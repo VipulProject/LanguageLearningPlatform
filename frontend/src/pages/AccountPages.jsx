@@ -11,6 +11,7 @@ export function ProfilePage() {
     <section>
       <p className="eyebrow">Profile</p>
       <h1>Your account</h1>
+      <p className="lede">This is the name and email stored for your Lumen account on this computer.</p>
       <article className="card profile-card">
         <span className="avatar">{(user.firstName || "?").slice(0, 1)}</span>
         <div>
@@ -50,6 +51,7 @@ export function SettingsPage() {
     <section>
       <p className="eyebrow">Settings</p>
       <h1>This studio on your computer</h1>
+      <p className="lede">These settings describe what Lumen keeps locally. Password change is not available in this release.</p>
       <article className="card">
         <h2>Session</h2>
         <p>

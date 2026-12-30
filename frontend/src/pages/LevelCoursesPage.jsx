@@ -19,6 +19,7 @@ export function LevelCoursesPage() {
       <BackLink to={`/languages/${data.language.id}`}>Back to levels</BackLink>
       <p className="eyebrow">{data.language.name}</p>
       <h1>{data.level} courses</h1>
+      <p className="page-guide">Open a course to see its chapters, continue a lesson, or check progress.</p>
       <div className="stack">
         {data.courses.map((course) => (
           <article key={course.id} className="card">

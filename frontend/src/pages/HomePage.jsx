@@ -25,21 +25,13 @@ function GuestHome() {
     <section className="auth-stage">
       <div className="auth-card">
         <div className="auth-mark" aria-hidden="true">
-          L
+          <Icon name="cap" />
         </div>
         <p className="eyebrow">Lumen</p>
         <h1>Language Learning Platform</h1>
         <p className="tagline">Learn · Practice · Progress</p>
         <p className="welcome-copy">
-          Listen to a lesson.
-          <br />
-          Answer each practice question.
-          <br />
-          Novice is the open level.
-          <br />
-          The next level waits
-          <br />
-          until you pass the one before it.
+          Listen to a lesson, then answer each practice question. Novice is the open level. The next level waits until you pass the one before it with at least 3 stars.
         </p>
         <div className="stack">
           <Link className="btn btn-primary" to="/register">
@@ -59,18 +51,24 @@ function StudioHome() {
   const { user } = useAuth();
   const dashboard = useGet("/api/dashboard");
   const catalog = useGet("/api/languages");
+  const assessments = useGet("/api/assessments");
   const [languageQuery, setLanguageQuery] = useState("");
 
-  if ((dashboard.loading && !dashboard.data) || (catalog.loading && !catalog.data)) {
+  if (
+    (dashboard.loading && !dashboard.data) ||
+    (catalog.loading && !catalog.data) ||
+    (assessments.loading && !assessments.data)
+  ) {
     return <Loading label="Gathering your progress" />;
   }
-  if (dashboard.error || catalog.error) {
+  if (dashboard.error || catalog.error || assessments.error) {
     return (
       <LoadError
-        message={dashboard.error || catalog.error}
+        message={dashboard.error || catalog.error || assessments.error}
         onRetry={() => {
           dashboard.reload();
           catalog.reload();
+          assessments.reload();
         }}
       />
     );
@@ -83,6 +81,12 @@ function StudioHome() {
   const accuracy = accuracies.length ? Math.round(accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length) : null;
   const next = courses.find((course) => course.continueLesson);
   const languages = catalog.data.languages || [];
+  const assessmentCourses = assessments.data.courses || [];
+  const assessmentsTaken = assessmentCourses.filter((course) => course.result).length;
+  const starValues = assessmentCourses.map((course) => course.result?.ratings?.overall).filter((value) => value != null);
+  const averageStars = starValues.length
+    ? (starValues.reduce((sum, value) => sum + Number(value), 0) / starValues.length).toFixed(1)
+    : null;
   const query = languageQuery.trim().toLowerCase();
   const visibleLanguages = languages.filter((language) => {
     if (!query) return true;
@@ -95,7 +99,7 @@ function StudioHome() {
         <div>
           <p className="eyebrow">Home</p>
           <h1>Welcome back, {user.firstName}.</h1>
-          <p className="lede">Keep going with your lessons.</p>
+          <p className="lede">Continue your language learning journey. Search a language, open a level, or pick up the next lesson.</p>
         </div>
       </header>
       {next ? (
@@ -116,7 +120,7 @@ function StudioHome() {
           <div>
             <p className="eyebrow">Start here</p>
             <h2>Choose Spanish or French</h2>
-            <p className="muted">Novice is open in both. Intermediate and Expert stay locked until Novice is passed.</p>
+            <p className="muted">Novice is open after you enroll. Intermediate and Expert stay locked until the previous level is passed with at least 3 stars.</p>
           </div>
           <Link className="btn btn-primary btn-continue" to="/languages">
             Choose a language
@@ -125,7 +129,7 @@ function StudioHome() {
       )}
 
       <div className="section-head">
-        <h2 className="section-title">Choose a language</h2>
+        <h2 className="section-title">Select a language to start</h2>
         <label className="lang-search">
           <span className="sr-only">Search languages</span>
           <Icon name="search" />
@@ -140,7 +144,7 @@ function StudioHome() {
       {languages.length === 0 ? (
         <div className="empty">
           <h2>The catalog is empty</h2>
-          <p>Run the seed script on the backend, then refresh this page.</p>
+          <p>The language catalog has not been loaded on this computer yet. Ask an administrator to seed it, then refresh this page.</p>
         </div>
       ) : visibleLanguages.length === 0 ? (
         <div className="empty">
@@ -151,7 +155,12 @@ function StudioHome() {
         <div className="lang-grid">
           {visibleLanguages.map((language) => (
             <Link key={language.id} className="lang-card" to={`/languages/${language.id}`}>
-              <LanguageMark code={language.code} />
+              <div className="lang-card-top">
+                <LanguageMark code={language.code} />
+                <span className="lang-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </div>
               <strong>{language.name}</strong>
               <span className="muted">{language.enrolled ? "Enrolled. Pick a level." : "Not enrolled yet"}</span>
             </Link>
@@ -181,30 +190,33 @@ function StudioHome() {
         </article>
         <article className="stat-card">
           <div className="stat-top">
-            <strong>0</strong>
+            <strong>{assessmentsTaken}</strong>
             <span className="stat-badge clay" aria-hidden="true">
               <Icon name="assess" />
             </span>
           </div>
-          <span>Assessments taken</span>
+          <span>{assessmentsTaken === 1 ? "Assessment taken" : "Assessments taken"}</span>
         </article>
         <article className="stat-card">
           <div className="stat-top">
-            <strong>{accuracy == null ? "—" : `${accuracy}%`}</strong>
+            <strong>{averageStars == null ? (accuracy == null ? "—" : `${accuracy}%`) : averageStars}</strong>
             <span className="stat-badge teal" aria-hidden="true">
-              <Icon name="progress" />
+              <Icon name="star" />
             </span>
           </div>
-          <span>Practice accuracy</span>
+          <span>{averageStars == null ? "Practice accuracy" : "Average rating"}</span>
         </article>
       </div>
       {courses.length > 0 ? (
         <p className="progress-note">
           You've completed {lessonsCompleted} of {lessonsTotal} open lessons.
           {accuracy == null ? "" : ` ${accuracy}% of submitted answers are correct.`}
+          {assessmentsTaken === 0
+            ? " A final assessment opens after every lesson is complete and your latest practice is at least 70%."
+            : ` ${assessmentsTaken} ${assessmentsTaken === 1 ? "assessment has" : "assessments have"} a saved result.`}
         </p>
       ) : (
-        <p className="progress-note">Enroll in a language to open Novice. Assessments are not part of this release, so that count stays at zero.</p>
+        <p className="progress-note">Enroll in Spanish or French to open Novice. Progress, practice accuracy, and assessments appear here after you start a course.</p>
       )}
     </section>
   );
