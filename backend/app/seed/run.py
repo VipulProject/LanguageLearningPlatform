@@ -155,7 +155,14 @@ def main() -> int:
             problems.append("Set SEED_ADMIN_EMAIL in backend/.env to a real local address.")
         password_error = password_problem(admin_password)
         if password_error:
-            problems.append("Set SEED_ADMIN_PASSWORD in backend/.env. " + password_error)
+            if password_error.startswith("Choose"):
+                problems.append(
+                    "Set SEED_ADMIN_PASSWORD in backend/.env. Choose a real password before seeding or registering."
+                )
+            else:
+                problems.append(
+                    "Set SEED_ADMIN_PASSWORD in backend/.env. Use 8 to 128 characters with at least one letter and one number."
+                )
         if problems:
             print("\n".join(problems))
             return 1
