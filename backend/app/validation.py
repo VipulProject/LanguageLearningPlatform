@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 
 from app.errors import AppError
 
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PASSWORD_MESSAGE = "Use 8 to 128 characters with at least one letter and one number."
 
 
@@ -21,9 +19,21 @@ def normalize_email(value) -> str:
     return value.strip().lower()
 
 
+def _email_shape_ok(email: str) -> bool:
+    # Same accept set as ^[^@\s]+@[^@\s]+\.[^@\s]+$, without regex backtracking.
+    if email.count("@") != 1:
+        return False
+    local, _, domain = email.partition("@")
+    if not local or not domain:
+        return False
+    if any(ch.isspace() for ch in email):
+        return False
+    return len(domain) >= 3 and "." in domain[1:-1]
+
+
 def email_problem(value) -> str | None:
     email = normalize_email(value)
-    if not email or len(email) > 255 or not _EMAIL.match(email):
+    if not email or len(email) > 255 or not _email_shape_ok(email):
         return "Enter a valid email address."
     return None
 
