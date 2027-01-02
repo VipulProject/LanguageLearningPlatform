@@ -279,6 +279,7 @@ export function AssessmentPage() {
             </div>
           )}
           {error ? <Banner>{error}</Banner> : null}
+          {error ? <p className="hint">You can submit again. This attempt was not saved.</p> : null}
           <div className="practice-nav">
             <button
               className="btn btn-ghost"
@@ -344,6 +345,7 @@ export function AssessmentPage() {
               </div>
               <GateList gate={data.gate} />
               {error ? <Banner>{error}</Banner> : null}
+              {error ? <p className="hint">You can try again. This attempt was not saved.</p> : null}
               <div className="actions" style={{ marginTop: 16 }}>
                 {resume ? (
                   <button className="btn btn-primary" type="button" onClick={() => setPhase("questions")}>
@@ -351,7 +353,7 @@ export function AssessmentPage() {
                   </button>
                 ) : (
                   <button className="btn btn-primary" type="button" disabled={!data.gate.open} onClick={start}>
-                    Start assessment
+                    {error ? "Try again" : "Start assessment"}
                   </button>
                 )}
                 <Link className="btn btn-ghost" to={`/courses/${data.courseId}`}>

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
+from app.ai.errors import MODEL_RETRY_MESSAGE
 from app.constants import (
     ASSESSMENT_COMPLETED,
     ASSESSMENT_READY,
@@ -23,6 +25,8 @@ from app.services.learner_context import bound_context, clip
 from app.services.progress_reader import ProgressReader
 from app.services.rating import map_ratings, result_summary
 from app.validation import validation_error
+
+logger = logging.getLogger("lumen.ai")
 
 
 def _next_level(level: str) -> str | None:
@@ -89,7 +93,7 @@ class AssessmentService:
             if existing is not None:
                 return self._questions_or_result(existing, course, language), 200
             context = self._context(user_id, course, language)
-        questions = self._generator().generate(context)
+        questions = self._generate(context)
         with transaction():
             course = require_course(user_id, course_id)
             language = self.learning.get_language(course.LanguageId)
@@ -134,7 +138,7 @@ class AssessmentService:
             questions = _ordered(self.assessments.list_questions(assessment.Id))
             items = self._evaluation_items(questions, answers)
             assessment_id = assessment.Id
-        evaluations = self._generator().evaluate(items)
+        evaluations = self._evaluate(items)
         by_id = {row["questionId"]: row for row in evaluations}
         with transaction():
             course = require_course(user_id, course_id)
@@ -183,6 +187,24 @@ class AssessmentService:
             if assessment is None or assessment.Status != ASSESSMENT_COMPLETED:
                 raise AppError("No assessment result is on record yet.", status=404, code="not_found")
             return self._result_payload(assessment, course, language)
+
+    def _generate(self, context: dict) -> list[dict]:
+        try:
+            return self._generator().generate(context)
+        except AppError:
+            raise
+        except Exception as exc:
+            logger.info("Assessment generation failed (%s)", exc.__class__.__name__)
+            raise AppError(MODEL_RETRY_MESSAGE, status=502, code="model_output") from None
+
+    def _evaluate(self, items: list[dict]) -> list[dict]:
+        try:
+            return self._generator().evaluate(items)
+        except AppError:
+            raise
+        except Exception as exc:
+            logger.info("Assessment evaluation failed (%s)", exc.__class__.__name__)
+            raise AppError(MODEL_RETRY_MESSAGE, status=502, code="model_output") from None
 
     def _provider_name(self) -> str:
         from app.config import current_settings
