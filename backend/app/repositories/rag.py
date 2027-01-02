@@ -1,5 +1,6 @@
 from sqlalchemy import select
 
+from app.constants import RAG_APPROVED
 from app.models.rag import RAGDocument, RAGDocumentChunk
 from app.repositories.base import BaseRepository
 
@@ -26,3 +27,11 @@ class RagRepository(BaseRepository):
 
     def count_chunks(self, document_id: str) -> int:
         return len(self.list_chunks([document_id]))
+
+    def list_approved_chunks(self) -> list[RAGDocumentChunk]:
+        documents = [
+            document.Id
+            for document in self.list_documents()
+            if document.ApprovalStatus == RAG_APPROVED
+        ]
+        return self.list_chunks(documents)

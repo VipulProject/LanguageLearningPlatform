@@ -47,4 +47,4 @@ def result_summary(ratings: dict, next_level: str | None) -> str:
         return text + f" This pass opens {next_level}."
     if ratings["passed"]:
         return text + " This is the highest level in the language."
-    return text + " A score under 3 stars keeps the next level locked. A retake is not open in this release."
+    return text + " A score under 3 stars keeps the next level locked and starts mandatory review."

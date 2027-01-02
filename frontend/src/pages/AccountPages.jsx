@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 
 export function ProfilePage() {
@@ -38,8 +39,27 @@ export function ProfilePage() {
 export function SettingsPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [future, setFuture] = useState({ tutor: null, mcp: null });
   useEffect(() => {
     document.title = "Settings · Lumen";
+  }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.get("/api/future/tutor"), api.get("/api/future/mcp")])
+      .then(([tutor, mcp]) => {
+        if (!active) return;
+        setFuture({ tutor: tutor.data, mcp: mcp.data });
+      })
+      .catch(() => {
+        if (!active) return;
+        setFuture({
+          tutor: { active: false, message: "AI Tutor and Human Tutor stay off in this release." },
+          mcp: { active: false, message: "MCP workflows stay off in this release." },
+        });
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   function signOut() {
@@ -76,7 +96,17 @@ export function SettingsPage() {
             <span>Password change</span>
             <strong>Not available</strong>
           </li>
+          <li>
+            <span>Tutor</span>
+            <strong>{future.tutor?.active ? "On" : "Inactive"}</strong>
+          </li>
+          <li>
+            <span>MCP</span>
+            <strong>{future.mcp?.active ? "On" : "Inactive"}</strong>
+          </li>
         </ul>
+        <p className="hint">{future.tutor?.message}</p>
+        <p className="hint">{future.mcp?.message}</p>
       </article>
     </section>
   );

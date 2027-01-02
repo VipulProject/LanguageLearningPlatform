@@ -37,3 +37,9 @@ class AssessmentResultResource(Resource):
     def get(self, course_id):
         with authenticated() as user:
             return AssessmentService().get_result(user.Id, parse_id(course_id, "course"))
+
+
+class AssessmentHistoryResource(Resource):
+    def get(self, course_id):
+        with authenticated() as user:
+            return AssessmentService().list_history(user.Id, parse_id(course_id, "course"))
