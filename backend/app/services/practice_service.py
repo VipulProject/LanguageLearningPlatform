@@ -5,6 +5,7 @@ import uuid
 from app.constants import MAX_ATTEMPTS_PER_QUESTION, MULTIPLE_CHOICE
 from app.db import transaction
 from app.errors import AppError
+from app.locks import named_lock
 from app.models.base import utcnow
 from app.models.learning import LearningProgress, PracticeAttempt
 from app.repositories.learning import LearningRepository
@@ -79,75 +80,90 @@ class PracticeService:
             raise AppError("Please check the highlighted fields.", status=400, code="validation_error", fields=fields)
         submitted = submitted.strip()
 
-        with transaction():
-            question = self.practice.get_question(question_id)
-            if question is None:
-                raise AppError("Question not found.", status=404, code="not_found")
-            require_lesson(user_id, question.LessonId)
-            if self.practice.count_attempts(user_id, question.Id) >= MAX_ATTEMPTS_PER_QUESTION:
-                raise AppError(
-                    "This question already has the maximum number of practice attempts.",
-                    status=400,
-                    code="attempt_limit",
+        with named_lock(f"practice:{user_id}:{question_id}"):
+            with transaction():
+                question = self.practice.get_question(question_id)
+                if question is None:
+                    raise AppError("Question not found.", status=404, code="not_found")
+                require_lesson(user_id, question.LessonId)
+                if self.practice.count_attempts(user_id, question.Id) >= MAX_ATTEMPTS_PER_QUESTION:
+                    raise AppError(
+                        "This question already has the maximum number of practice attempts.",
+                        status=400,
+                        code="attempt_limit",
+                    )
+                correct = score_answer(question, submitted)
+                attempt = self.practice.add(
+                    PracticeAttempt(
+                        UserId=user_id,
+                        PracticeQuestionId=question.Id,
+                        SubmittedAnswer=submitted,
+                        IsCorrect=correct,
+                        AttemptDate=utcnow(),
+                    )
                 )
-            correct = score_answer(question, submitted)
-            attempt = self.practice.add(
-                PracticeAttempt(
-                    UserId=user_id,
-                    PracticeQuestionId=question.Id,
-                    SubmittedAnswer=submitted,
-                    IsCorrect=correct,
-                    AttemptDate=utcnow(),
-                )
-            )
-            snapshot = ProgressReader(self.learning, self.practice).collect(user_id, [question.LessonId])
-            stats = snapshot.by_lesson[question.LessonId]
-            body = {
-                "attempt": {
-                    "id": attempt.Id,
-                    "practiceQuestionId": question.Id,
-                    "submittedAnswer": submitted,
-                    "isCorrect": correct,
-                    "expectedAnswer": question.ExpectedAnswer,
-                    "attemptDate": iso(attempt.AttemptDate),
-                },
-                "questionCount": stats.question_count,
-                "attemptedCount": stats.attempted_count,
-                "readyToComplete": stats.ready and not stats.is_completed,
-            }
+                snapshot = ProgressReader(self.learning, self.practice).collect(user_id, [question.LessonId])
+                stats = snapshot.by_lesson[question.LessonId]
+                body = {
+                    "attempt": {
+                        "id": attempt.Id,
+                        "practiceQuestionId": question.Id,
+                        "submittedAnswer": submitted,
+                        "isCorrect": correct,
+                        "expectedAnswer": question.ExpectedAnswer,
+                        "attemptDate": iso(attempt.AttemptDate),
+                    },
+                    "questionCount": stats.question_count,
+                    "attemptedCount": stats.attempted_count,
+                    "readyToComplete": stats.ready and not stats.is_completed,
+                }
         return body, 201
 
     def complete_lesson(self, user_id: str, lesson_id: str) -> dict:
-        with transaction():
-            lesson, _chapter, _course = require_lesson(user_id, lesson_id)
-            snapshot = ProgressReader(self.learning, self.practice).collect(user_id, [lesson.Id])
-            stats = snapshot.by_lesson[lesson.Id]
-            existing = self.learning.get_progress(user_id, lesson.Id)
-            if existing and existing.IsCompleted:
-                completed_at = existing.CompletedAt
-            else:
-                if not stats.ready:
-                    raise AppError(
-                        "Answer every practice question once before completing the lesson.",
-                        status=400,
-                        code="lesson_not_ready",
-                    )
-                if existing is None:
-                    existing = self.learning.add(
-                        LearningProgress(
-                            UserId=user_id,
-                            LessonId=lesson.Id,
-                            IsCompleted=True,
-                            CompletedAt=utcnow(),
-                        )
-                    )
-                else:
-                    existing.IsCompleted = True
-                    existing.CompletedAt = utcnow()
-                    self.learning.touch(existing)
-                completed_at = existing.CompletedAt
-            return {
-                "lessonId": lesson.Id,
-                "isCompleted": True,
-                "completedAt": iso(completed_at),
-            }
+        with named_lock(f"progress:{user_id}:{lesson_id}"):
+            try:
+                with transaction():
+                    lesson, _chapter, _course = require_lesson(user_id, lesson_id)
+                    snapshot = ProgressReader(self.learning, self.practice).collect(user_id, [lesson.Id])
+                    stats = snapshot.by_lesson[lesson.Id]
+                    existing = self.learning.get_progress(user_id, lesson.Id)
+                    if existing and existing.IsCompleted:
+                        completed_at = existing.CompletedAt
+                    else:
+                        if not stats.ready:
+                            raise AppError(
+                                "Answer every practice question once before completing the lesson.",
+                                status=400,
+                                code="lesson_not_ready",
+                            )
+                        if existing is None:
+                            existing = self.learning.add(
+                                LearningProgress(
+                                    UserId=user_id,
+                                    LessonId=lesson.Id,
+                                    IsCompleted=True,
+                                    CompletedAt=utcnow(),
+                                )
+                            )
+                        else:
+                            existing.IsCompleted = True
+                            existing.CompletedAt = utcnow()
+                            self.learning.touch(existing)
+                        completed_at = existing.CompletedAt
+                    return {
+                        "lessonId": lesson.Id,
+                        "isCompleted": True,
+                        "completedAt": iso(completed_at),
+                    }
+            except AppError as exc:
+                if exc.code != "conflict":
+                    raise
+                with transaction():
+                    existing = self.learning.get_progress(user_id, lesson_id)
+                    if existing is None or not existing.IsCompleted:
+                        raise
+                    return {
+                        "lessonId": lesson_id,
+                        "isCompleted": True,
+                        "completedAt": iso(existing.CompletedAt),
+                    }

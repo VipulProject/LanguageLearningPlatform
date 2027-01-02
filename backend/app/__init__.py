@@ -10,7 +10,7 @@ from flask_restful import Api
 from werkzeug.exceptions import HTTPException
 
 from app.config import STATIC_DIR, Settings, load_settings
-from app.db import get_engine, init_engine, remove_session
+from app.db import ensure_runtime_indexes, get_engine, init_engine, remove_session
 from app.errors import AppError, error_body
 from app.routes import register_routes
 
@@ -42,6 +42,15 @@ class RestApi(Api):
             else:
                 message, name = "The request could not be completed.", "http_error"
             return _output_json({"error": {"code": name, "message": message}}, code)
+        from sqlalchemy.exc import OperationalError
+
+        if isinstance(error, OperationalError) and (
+            "locked" in str(error).lower() or "busy" in str(error).lower()
+        ):
+            return _output_json(
+                {"error": {"code": "busy", "message": "The studio is busy with another save. Try again in a moment."}},
+                503,
+            )
         logging.getLogger("lumen").exception("Unhandled API error")
         return _output_json(
             {"error": {"code": "server_error", "message": "The server could not complete that request."}},
@@ -71,6 +80,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.models.base import Base
 
     Base.metadata.create_all(get_engine())
+    ensure_runtime_indexes()
 
     CORS(
         flask_app,

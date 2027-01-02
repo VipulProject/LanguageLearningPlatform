@@ -31,7 +31,7 @@ Lesson audio is generated on the machine from original scripts, so the demo does
 - Practice is multiple choice or a short written answer. The server scores the attempt. Wrong answers remain in the history. The expected answer is returned only after the learner submits.
 - A learner can mark a lesson complete and open a progress view with lessons completed and practice accuracy.
 - An administrator can open read-only lists of users, courses, and lessons, and can upload IELTS or TOEFL passages from Exam prep. The admin account is created on your machine when you seed the catalog.
-- A learner can open the final assessment for a course after every lesson is complete and the latest answer on each practice question is at least 70% correct. The studio shows a short loading sequence, then the questions, then star ratings and notes. Three stars overall opens the next level. A retake is not offered in this release.
+- A learner can open the final assessment for a course after every lesson is complete and the latest answer on each practice question is at least 70% correct. The studio shows a short loading sequence, then the questions, then star ratings and notes. Three stars overall opens the next level. A score under 3 stars starts mandatory review: the retake stays closed until a new practice sitting on that course reaches 70%. Assessment history stays on the student's record.
 - Exam prep is a separate sidebar item. IELTS and TOEFL each have one English library. Students choose the exam and can ask about approved passages. Those answers stay inside the uploaded text.
 
 ### Non-functional
@@ -169,4 +169,4 @@ To use OpenAI later:
 6. Leave `LLM_BASE_URL` empty to use the official API. Set it only if you point the SDK at another base URL.
 7. Restart the API. Passages uploaded under the preview embeddings should be uploaded again so their vectors match the new model.
 
-The key stays in `backend\.env`. It is not sent to the browser. Invalid JSON is retried up to three times, and the backend waits at most 30 seconds. If a language-model call fails, the studio shows a short retry message and does not save a partial assessment. Star ratings are calculated in the studio from the question scores. A score of at least 3 stars sets the pass that opens the next level.
+The key stays in `backend\.env`. It is not sent to the browser. Invalid JSON is retried up to three times, and the backend waits at most 30 seconds. If a live language-model call fails, the studio falls back to the preview model so the assessment can still finish. If a language-model call still fails, the studio shows a short retry message and does not save a partial assessment. Star ratings are calculated in the studio from the question scores. A score of at least 3 stars sets the pass that opens the next level.

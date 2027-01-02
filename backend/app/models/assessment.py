@@ -1,6 +1,6 @@
 """Assessment tables. Present for the schema contract. No Phase 1 routes write them."""
 
-from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, String, Text
+from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import GUID, BaseAuditModel
@@ -32,6 +32,9 @@ class AssessmentQuestion(BaseAuditModel):
 
 class AssessmentResponse(BaseAuditModel):
     __tablename__ = "AssessmentResponses"
+    __table_args__ = (
+        UniqueConstraint("AssessmentId", "AssessmentQuestionId", name="uq_assessment_responses_question"),
+    )
 
     AssessmentId: Mapped[str] = mapped_column(
         GUID(), ForeignKey("Assessments.Id", ondelete="RESTRICT"), nullable=False
@@ -47,6 +50,7 @@ class AssessmentResponse(BaseAuditModel):
 
 class AssessmentResult(BaseAuditModel):
     __tablename__ = "AssessmentResults"
+    __table_args__ = (UniqueConstraint("AssessmentId", name="uq_assessment_results_assessment"),)
 
     AssessmentId: Mapped[str] = mapped_column(
         GUID(), ForeignKey("Assessments.Id", ondelete="RESTRICT"), nullable=False

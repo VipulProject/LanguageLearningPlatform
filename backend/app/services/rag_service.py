@@ -10,6 +10,7 @@ from app.ai.contracts import validate_rag_answer
 from app.ai.json_call import call_json
 from app.ai.vector_store import LocalVectorStore
 from app.config import INSTANCE_DIR, current_settings
+from app.locks import named_lock
 from app.constants import EXAM_TYPES, PREP_LANGUAGE_CODE, PREP_LANGUAGE_NAME, RAG_APPROVED, RAG_SUPERSEDED
 from app.db import transaction
 from app.errors import AppError
@@ -114,6 +115,14 @@ class RagService:
                 for document in self.repository.list_documents(language.Id, exam)
                 if document.ApprovalStatus == RAG_APPROVED
             ]
+        self.sync_vectors()
+        with transaction():
+            language = self._english_library()
+            documents = [
+                document
+                for document in self.repository.list_documents(language.Id, exam)
+                if document.ApprovalStatus == RAG_APPROVED
+            ]
             return {
                 "documents": [
                     self._document_body(document, self.repository.count_chunks(document.Id))
@@ -147,38 +156,72 @@ class RagService:
         vectors = embedder.embed(parts)
         if len(vectors) != len(parts):
             raise AppError("The embedding request did not complete. Try again.", status=502, code="model_output")
-        with transaction():
-            language = self._english_library()
-            version = 1
-            for existing in self.repository.list_documents(language.Id, exam):
-                if existing.SourceTitle.casefold() != source.casefold():
-                    continue
-                version = max(version, existing.Version + 1)
-                if existing.ApprovalStatus == RAG_APPROVED:
-                    existing.ApprovalStatus = RAG_SUPERSEDED
-                    self.repository.touch(existing)
-            document = self.repository.add(
-                RAGDocument(
-                    UploaderId=user_id,
-                    LanguageId=language.Id,
-                    Title=title,
-                    SourceTitle=source,
-                    Version=version,
-                    ExamType=exam,
-                    ApprovalStatus=RAG_APPROVED,
+        retired_ids: list[str] = []
+        with named_lock(f"rag-upload:{exam}:{source.casefold()}"):
+            with transaction():
+                language = self._english_library()
+                version = 1
+                for existing in self.repository.list_documents(language.Id, exam):
+                    if existing.SourceTitle.casefold() != source.casefold():
+                        continue
+                    version = max(version, existing.Version + 1)
+                    if existing.ApprovalStatus == RAG_APPROVED:
+                        existing.ApprovalStatus = RAG_SUPERSEDED
+                        self.repository.touch(existing)
+                        retired_ids.extend(
+                            chunk.ChromaVectorId or chunk.Id
+                            for chunk in self.repository.list_chunks([existing.Id])
+                        )
+                document = self.repository.add(
+                    RAGDocument(
+                        UploaderId=user_id,
+                        LanguageId=language.Id,
+                        Title=title,
+                        SourceTitle=source,
+                        Version=version,
+                        ExamType=exam,
+                        ApprovalStatus=RAG_APPROVED,
+                    )
                 )
-            )
-            stored = []
-            for index, (part, vector) in enumerate(zip(parts, vectors)):
-                chunk = self.repository.add(
-                    RAGDocumentChunk(DocumentId=document.Id, ChunkText=part, ChromaVectorId=None)
-                )
-                chunk.ChromaVectorId = chunk.Id
-                self.repository.touch(chunk)
-                stored.append((chunk.Id, vector, index))
-            body = self._document_body(document, len(stored))
-        self.vectors.upsert([(vector_id, vector) for vector_id, vector, _index in stored], embedder.model_name)
+                stored = []
+                for index, (part, vector) in enumerate(zip(parts, vectors)):
+                    chunk = self.repository.add(
+                        RAGDocumentChunk(DocumentId=document.Id, ChunkText=part, ChromaVectorId=None)
+                    )
+                    chunk.ChromaVectorId = chunk.Id
+                    self.repository.touch(chunk)
+                    stored.append((chunk.Id, vector, index))
+                body = self._document_body(document, len(stored))
+            self.vectors.upsert([(vector_id, vector) for vector_id, vector, _index in stored], embedder.model_name)
+            self.vectors.delete(retired_ids)
+            self.sync_vectors()
         return {"document": body}, 201
+
+    def sync_vectors(self) -> dict:
+        """Keep the vector file aligned with approved chunks and drop superseded ids."""
+        embedder = self._embeddings()
+        with transaction():
+            approved = [
+                chunk
+                for chunk in self.repository.list_approved_chunks()
+                if (chunk.ChunkText or "").strip()
+            ]
+            wanted = [(chunk.ChromaVectorId or chunk.Id, chunk.ChunkText) for chunk in approved]
+        allowed = {vector_id for vector_id, _text in wanted}
+        removed = self.vectors.keep_only(allowed)
+        missing_ids = self.vectors.missing([vector_id for vector_id, _text in wanted], embedder.model_name)
+        rebuilt = 0
+        if missing_ids:
+            by_id = {vector_id: text for vector_id, text in wanted}
+            texts = [by_id[vector_id] for vector_id in missing_ids]
+            try:
+                vectors = embedder.embed(texts)
+            except AppError:
+                vectors = []
+            if len(vectors) == len(missing_ids):
+                self.vectors.upsert(list(zip(missing_ids, vectors)), embedder.model_name)
+                rebuilt = len(missing_ids)
+        return {"removed": len(removed), "rebuilt": rebuilt, "approved": len(wanted)}
 
     def ask(self, user_id: str, payload: dict, is_admin: bool) -> dict:
         question = payload.get("question")
@@ -200,7 +243,12 @@ class RagService:
                 for document in self.repository.list_documents(language.Id, exam)
                 if document.ApprovalStatus == RAG_APPROVED
             }
-            chunks = self.repository.list_chunks(list(documents))
+            chunks = [
+                chunk
+                for chunk in self.repository.list_chunks(list(documents))
+                if (chunk.ChunkText or "").strip()
+            ]
+        self.sync_vectors()
         preview = settings.llm_provider != "openai"
         if not chunks:
             return {
@@ -212,11 +260,15 @@ class RagService:
                 "preview": preview,
             }
         embedder = self._embeddings()
-        query_vector = embedder.embed([question])[0]
-        vector_ids = [chunk.ChromaVectorId for chunk in chunks if chunk.ChromaVectorId]
-        ranked_ids = self.vectors.rank(vector_ids, query_vector, embedder.model_name, limit=3)
-        by_vector = {chunk.ChromaVectorId: chunk for chunk in chunks}
-        selected = [by_vector[vector_id] for vector_id in ranked_ids if vector_id in by_vector]
+        selected = []
+        try:
+            query_vector = embedder.embed([question])[0]
+            vector_ids = [chunk.ChromaVectorId for chunk in chunks if chunk.ChromaVectorId]
+            ranked_ids = self.vectors.rank(vector_ids, query_vector, embedder.model_name, limit=3)
+            by_vector = {chunk.ChromaVectorId: chunk for chunk in chunks}
+            selected = [by_vector[vector_id] for vector_id in ranked_ids if vector_id in by_vector]
+        except AppError:
+            selected = []
         if not selected:
             selected = _lexical_rank(chunks, question)
         packet = {
@@ -234,15 +286,23 @@ class RagService:
             ],
         }
         allowed = {item["id"] for item in packet["chunks"]}
-        parsed = call_json(
-            self._llm(),
-            system=_RAG_SYSTEM,
-            user=json.dumps(packet, ensure_ascii=False),
-            schema_name="rag_answer",
-            validate=lambda payload: validate_rag_answer(payload, allowed),
-            attempts=settings.llm_max_retries,
-            timeout_seconds=settings.llm_timeout_seconds,
-        )
+        try:
+            parsed = call_json(
+                self._llm(),
+                system=_RAG_SYSTEM,
+                user=json.dumps(packet, ensure_ascii=False),
+                schema_name="rag_answer",
+                validate=lambda payload: validate_rag_answer(payload, allowed),
+                attempts=settings.llm_max_retries,
+                timeout_seconds=settings.llm_timeout_seconds,
+            )
+        except AppError:
+            top = selected[0]
+            parsed = {
+                "answer": clip(top.ChunkText, 320),
+                "citationIds": [top.Id],
+            }
+            preview = True
         by_chunk = {chunk.Id: chunk for chunk in selected}
         citations = []
         for chunk_id in parsed["citationIds"]:

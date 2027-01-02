@@ -69,7 +69,40 @@ function GateList({ gate }) {
           {gate.practiceMet ? "Ready" : "Below 70%"}
         </span>
       </li>
+      {gate.reviewRequired ? (
+        <li>
+          <span>
+            Mandatory review sitting ({gate.reviewSittingPercent}% · need {gate.practiceRequired}%)
+          </span>
+          <span className={gate.reviewSittingMet ? "pill pill-ok" : "pill pill-wait"}>
+            {gate.reviewSittingMet ? "Retake open" : gate.reviewSittingComplete ? "Below 70%" : "Practice again"}
+          </span>
+        </li>
+      ) : null}
     </ul>
+  );
+}
+
+function HistoryList({ rows }) {
+  const history = (rows || []).filter((row) => row.status === "completed" || row.ratings);
+  if (!history.length) return null;
+  return (
+    <article className="card">
+      <h2>Assessment history</h2>
+      <ul className="activity-list">
+        {history.map((row) => (
+          <li key={row.id}>
+            <div>
+              <strong>{row.ratings ? `${row.ratings.overall} stars` : "In progress"}</strong>
+              <p className="muted">{row.completed || row.created}</p>
+            </div>
+            <span className={row.ratings?.passed ? "pill pill-ok" : "pill pill-wait"}>
+              {row.ratings?.passed ? "Passed" : row.status === "completed" ? "Review" : row.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </article>
   );
 }
 
@@ -89,6 +122,7 @@ export function AssessmentsPage() {
         Each course has a final test. Finish every lesson first.
         <br />
         Your latest practice must be at least 70%. Three stars overall opens the next level.
+        A score under 3 stars starts mandatory review before a retake.
       </p>
       {courses.length === 0 ? (
         <div className="empty">
@@ -109,6 +143,8 @@ export function AssessmentsPage() {
               <p className="muted">
                 {course.gate.lessonsCompleted}/{course.gate.lessonsTotal} lessons · practice {course.gate.practicePercent}%
                 {course.result ? ` · ${course.result.ratings.overall} stars` : ""}
+                {course.gate.reviewRequired ? " · mandatory review" : ""}
+                {course.gate.retakeOpen && course.result ? " · retake open" : ""}
               </p>
               <div className="actions">
                 <Link className="btn btn-primary" to={`/courses/${course.courseId}/assessment`}>
@@ -303,6 +339,7 @@ export function AssessmentPage() {
       ) : null}
 
       {phase === "overview" ? (
+        <>
         <article className="card">
           {data.result ? (
             <>
@@ -311,14 +348,38 @@ export function AssessmentPage() {
               </span>
               <p className="lede">{data.result.ratings.summary}</p>
               <Stars value={data.result.ratings.overall} />
+              {data.gate.reviewRequired ? (
+                <p className="hint">
+                  Mandatory review is on. Practice this course again and score at least 70% in the new sitting before a retake.
+                  {" "}
+                  Current sitting: {data.gate.reviewSittingPercent}%.
+                </p>
+              ) : null}
+              <GateList gate={data.gate} />
+              {error ? <Banner>{error}</Banner> : null}
               <div className="actions" style={{ marginTop: 16 }}>
                 <Link className="btn btn-primary" to={`/courses/${data.courseId}/results`}>
                   View results
                 </Link>
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  disabled={!data.gate.retakeOpen}
+                  onClick={start}
+                >
+                  Retake assessment
+                </button>
                 <Link className="btn btn-ghost" to={`/courses/${data.courseId}`}>
                   Back to course
                 </Link>
               </div>
+              {!data.gate.retakeOpen ? (
+                <ul className="hint">
+                  {data.gate.reasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              ) : null}
             </>
           ) : (
             <>
@@ -370,6 +431,8 @@ export function AssessmentPage() {
             </>
           )}
         </article>
+        <HistoryList rows={data.history} />
+        </>
       ) : null}
     </section>
   );
@@ -398,7 +461,7 @@ export function ResultsPage() {
         {course.language.name} · {course.level}
       </p>
       <h1>Assessment results</h1>
-      <p className="lede">Completed on {course.title}. Three stars overall opens the next level. A retake is not offered in this release.</p>
+      <p className="lede">Completed on {course.title}. Three stars overall opens the next level. A score under 3 stars starts mandatory review before a retake.</p>
       <div className="results-grid">
         <article className="card">
           <h2>{ratings.passed ? "Level opened" : "Next level stays locked"}</h2>
@@ -417,6 +480,9 @@ export function ResultsPage() {
           <div className="actions" style={{ marginTop: 16 }}>
             <Link className="btn btn-ghost" to={`/courses/${course.id}`}>
               Back to course
+            </Link>
+            <Link className="btn btn-secondary" to={`/courses/${course.id}/assessment`}>
+              {result.data.gate?.retakeOpen ? "Retake assessment" : "Review eligibility"}
             </Link>
             {ratings.passed && ratings.nextLevel ? (
               <Link className="btn btn-primary" to={`/languages/${course.language.id}`}>
@@ -443,6 +509,7 @@ export function ResultsPage() {
           </div>
         </article>
       </div>
+      <HistoryList rows={result.data.history} />
     </section>
   );
 }

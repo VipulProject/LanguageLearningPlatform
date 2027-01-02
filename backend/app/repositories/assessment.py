@@ -17,6 +17,18 @@ class AssessmentRepository(BaseRepository):
         )
         return self.session.scalars(stmt).first()
 
+    def list_for_course(self, user_id: str, course_id: str) -> list[Assessment]:
+        stmt = (
+            select(Assessment)
+            .where(
+                Assessment.UserId == user_id,
+                Assessment.CourseId == course_id,
+                Assessment.Deleted.is_(None),
+            )
+            .order_by(Assessment.Created.desc(), Assessment.Id.desc())
+        )
+        return list(self.session.scalars(stmt).all())
+
     def get(self, assessment_id: str) -> Assessment | None:
         stmt = select(Assessment).where(Assessment.Id == assessment_id, Assessment.Deleted.is_(None))
         return self.session.scalars(stmt).first()
