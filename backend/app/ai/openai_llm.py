@@ -6,6 +6,7 @@ import json
 import logging
 
 from app.ai.errors import LLMOutputError
+from app.ai.schemas import normalize_model_payload, response_format
 from app.config import Settings
 from app.errors import AppError
 
@@ -17,7 +18,6 @@ class OpenAILLMService:
         self.settings = settings
 
     def complete_json(self, *, system: str, user: str, schema_name: str, timeout_seconds: float) -> dict:
-        del schema_name
         try:
             from openai import OpenAI
         except ImportError as exc:
@@ -36,14 +36,14 @@ class OpenAILLMService:
             response = client.chat.completions.create(
                 model=self.settings.llm_model,
                 temperature=0.2,
-                response_format={"type": "json_object"},
+                response_format=response_format(schema_name),
                 messages=[
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
                 ],
             )
             raw = response.choices[0].message.content or ""
-            payload = json.loads(raw)
+            payload = normalize_model_payload(json.loads(raw), schema_name)
         except json.JSONDecodeError as exc:
             raise LLMOutputError("invalid json") from exc
         except AppError:

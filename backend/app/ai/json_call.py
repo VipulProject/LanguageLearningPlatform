@@ -6,6 +6,7 @@ import logging
 import time
 
 from app.ai.errors import LLMOutputError
+from app.ai.schemas import normalize_model_payload
 from app.errors import AppError
 
 logger = logging.getLogger("lumen.ai")
@@ -24,7 +25,7 @@ def call_json(llm, *, system: str, user: str, schema_name: str, validate, attemp
                 schema_name=schema_name,
                 timeout_seconds=remaining,
             )
-            return validate(payload)
+            return validate(normalize_model_payload(payload, schema_name))
         except (LLMOutputError, ValueError):
             logger.info("Rejected %s output", schema_name)
     raise AppError(
