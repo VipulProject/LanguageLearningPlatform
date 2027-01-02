@@ -76,7 +76,7 @@ export function ProgressPage({ courseId: forcedId }) {
       <p className="lede">
         Practice accuracy counts every answer you send.
         <br />
-        A lesson is complete when you have answered each question at least once.
+        A lesson is complete after you answer each practice question once and mark it complete.
       </p>
       <div className="progress-grid">
         <article className="card">
@@ -123,6 +123,11 @@ export function ProgressPage({ courseId: forcedId }) {
             </span>{" "}
             The final test opens when every lesson is complete and your latest practice <span className="nowrap">is at least 70%</span>.
           </p>
+          <div className="actions" style={{ marginTop: 16 }}>
+            <Link className="btn btn-secondary" to={`/courses/${course.id}/assessment`}>
+              Open assessment
+            </Link>
+          </div>
         </article>
       </div>
     </section>

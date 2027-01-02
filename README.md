@@ -79,6 +79,7 @@ Install the Python libraries from `backend/requirements.txt`:
 - PyJWT
 - Werkzeug
 - python-dotenv
+- openai (used only when `LLM_PROVIDER=openai`)
 
 Install the studio libraries from `frontend/package.json`:
 
@@ -160,7 +161,7 @@ Assessment questions, assessment scoring notes, and exam-prep answers all go thr
 
 To use OpenAI later:
 
-1. From `backend`, install the official SDK: `.\.venv\Scripts\python.exe -m pip install openai`
+1. From `backend`, install the Python libraries, including the OpenAI SDK listed in `requirements.txt`.
 2. In `backend\.env`, set `LLM_PROVIDER=openai`.
 3. Set `LLM_MODEL` to the chat model you want, such as `gpt-4o-mini`.
 4. Set `EMBEDDING_MODEL` to the embedding model you want, such as `text-embedding-3-small`. Use that same model for uploads and for questions.
@@ -168,4 +169,4 @@ To use OpenAI later:
 6. Leave `LLM_BASE_URL` empty to use the official API. Set it only if you point the SDK at another base URL.
 7. Restart the API. Passages uploaded under the preview embeddings should be uploaded again so their vectors match the new model.
 
-The key stays in `backend\.env`. It is not sent to the browser. Invalid JSON is retried up to three times, and the backend waits at most 30 seconds. Star ratings are calculated in the studio from the question scores. A score of at least 3 stars sets the pass that opens the next level.
+The key stays in `backend\.env`. It is not sent to the browser. Invalid JSON is retried up to three times, and the backend waits at most 30 seconds. If a language-model call fails, the studio shows a short retry message and does not save a partial assessment. Star ratings are calculated in the studio from the question scores. A score of at least 3 stars sets the pass that opens the next level.

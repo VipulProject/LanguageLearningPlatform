@@ -7,7 +7,10 @@ from unittest.mock import patch
 
 from app.ai.assessment_generator import LlmAssessmentGenerator
 from app.ai.contracts import validate_questions
+from app.ai.errors import MODEL_RETRY_MESSAGE, MODEL_TIMEOUT_MESSAGE, MODEL_UNAVAILABLE_MESSAGE
+from app.ai.json_call import call_json
 from app.ai.mock_llm import MockLLMService
+from app.ai.openai_embeddings import OpenAIEmbeddingService
 from app.ai.openai_llm import OpenAILLMService
 from app.ai.schemas import normalize_model_payload, response_format
 from app.errors import AppError
@@ -265,6 +268,149 @@ class OpenAIClientTests(unittest.TestCase):
         self.assertNotIn("sk-test-not-a-real-key-value", json.dumps(payload))
         questions = validate_questions(payload)
         self.assertEqual(len(questions), 6)
+        self.assertEqual(captured["client"]["timeout"], 12.0)
+
+    def test_timeout_rate_limit_network_and_invalid_json_stay_friendly(self):
+        cases = [
+            (type("APITimeoutError", (Exception,), {})(), "timeout"),
+            (type("RateLimitError", (Exception,), {"status_code": 429})(), "rate_limit"),
+            (type("APIConnectionError", (Exception,), {})(), "network"),
+        ]
+        for error, kind in cases:
+            class FakeCompletions:
+                def create(self, **_kwargs):
+                    raise error
+
+            class FakeOpenAI:
+                def __init__(self, **_kwargs):
+                    self.chat = SimpleNamespace(completions=FakeCompletions())
+
+            with patch("openai.OpenAI", FakeOpenAI):
+                with self.assertRaises(Exception) as raised:
+                    OpenAILLMService(_settings()).complete_json(
+                        system="Return JSON.",
+                        user="{}",
+                        schema_name="assessment_questions",
+                        timeout_seconds=5,
+                    )
+            self.assertEqual(raised.exception.kind, kind)
+            self.assertNotIn("sk-test", str(raised.exception))
+
+        class BadJsonCompletions:
+            def create(self, **_kwargs):
+                message = SimpleNamespace(content="not-json")
+                return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+        class BadJsonOpenAI:
+            def __init__(self, **_kwargs):
+                self.chat = SimpleNamespace(completions=BadJsonCompletions())
+
+        with patch("openai.OpenAI", BadJsonOpenAI):
+            with self.assertRaises(Exception) as raised:
+                OpenAILLMService(_settings()).complete_json(
+                    system="Return JSON.",
+                    user="{}",
+                    schema_name="assessment_questions",
+                    timeout_seconds=5,
+                )
+        self.assertEqual(raised.exception.kind, "invalid")
+
+    def test_missing_package_and_rejected_key_hide_provider_detail(self):
+        import builtins
+
+        real_import = builtins.__import__
+
+        def missing_openai(name, *args, **kwargs):
+            if name == "openai":
+                raise ImportError("No module named openai")
+            return real_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", missing_openai):
+            with self.assertRaises(AppError) as raised:
+                OpenAILLMService(_settings()).complete_json(
+                    system="Return JSON.",
+                    user="{}",
+                    schema_name="assessment_questions",
+                    timeout_seconds=5,
+                )
+        self.assertEqual(raised.exception.message, MODEL_UNAVAILABLE_MESSAGE)
+        self.assertNotIn("openai package", raised.exception.message.lower())
+
+        class AuthError(Exception):
+            status_code = 401
+
+        class FakeCompletions:
+            def create(self, **_kwargs):
+                raise AuthError("Incorrect API key provided: sk-test-not-a-real-key-value")
+
+        class FakeOpenAI:
+            def __init__(self, **_kwargs):
+                self.chat = SimpleNamespace(completions=FakeCompletions())
+
+        with patch("openai.OpenAI", FakeOpenAI):
+            with self.assertRaises(AppError) as raised:
+                OpenAILLMService(_settings()).complete_json(
+                    system="Return JSON.",
+                    user="{}",
+                    schema_name="assessment_questions",
+                    timeout_seconds=5,
+                )
+        self.assertEqual(raised.exception.message, MODEL_UNAVAILABLE_MESSAGE)
+        self.assertNotIn("sk-test", raised.exception.message)
+        self.assertNotIn("backend/.env", raised.exception.message)
+
+    def test_call_json_maps_timeout_without_raw_provider_text(self):
+        class TimeoutLLM:
+            def complete_json(self, **_kwargs):
+                raise TimeoutError("request timed out talking to api.openai.com")
+
+        with self.assertRaises(AppError) as raised:
+            call_json(
+                TimeoutLLM(),
+                system="",
+                user="{}",
+                schema_name="assessment_questions",
+                validate=lambda payload: payload,
+                attempts=1,
+                timeout_seconds=5,
+            )
+        self.assertEqual(raised.exception.message, MODEL_RETRY_MESSAGE)
+        self.assertNotIn("openai.com", raised.exception.message)
+
+        class KindTimeoutLLM:
+            def complete_json(self, **_kwargs):
+                from app.ai.errors import LLMOutputError
+
+                raise LLMOutputError("APITimeoutError", kind="timeout")
+
+        with self.assertRaises(AppError) as raised:
+            call_json(
+                KindTimeoutLLM(),
+                system="",
+                user="{}",
+                schema_name="assessment_questions",
+                validate=lambda payload: payload,
+                attempts=1,
+                timeout_seconds=5,
+            )
+        self.assertEqual(raised.exception.message, MODEL_TIMEOUT_MESSAGE)
+        self.assertEqual(raised.exception.code, "model_timeout")
+
+    def test_embedding_failure_hides_raw_provider_text(self):
+        class BoomEmbeddings:
+            def create(self, **_kwargs):
+                raise type("APIConnectionError", (Exception,), {})("failed to connect to api.openai.com")
+
+        class FakeOpenAI:
+            def __init__(self, **_kwargs):
+                self.embeddings = BoomEmbeddings()
+
+        with patch("openai.OpenAI", FakeOpenAI):
+            with self.assertRaises(AppError) as raised:
+                OpenAIEmbeddingService(_settings()).embed(["hola"])
+        self.assertEqual(raised.exception.message, MODEL_RETRY_MESSAGE)
+        self.assertNotIn("openai.com", raised.exception.message)
+        self.assertNotIn("sk-test", raised.exception.message)
 
 
 if __name__ == "__main__":

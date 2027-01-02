@@ -49,8 +49,8 @@ export function LearningPage() {
                     Continue: {course.continueLesson.title}
                   </Link>
                 ) : (
-                  <Link className="btn btn-secondary" to={`/courses/${course.id}/progress`}>
-                    Review progress
+                  <Link className="btn btn-secondary" to={`/courses/${course.id}/assessment`}>
+                    Open assessment
                   </Link>
                 )}
                 <Link className="btn btn-ghost" to={`/courses/${course.id}`}>

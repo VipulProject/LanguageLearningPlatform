@@ -4,6 +4,7 @@ export const TOKEN_KEY = "lumen.token";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000",
+  timeout: 130000,
 });
 
 export function setToken(token) {
@@ -24,8 +25,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (!error.response) {
-      const wrapped = new Error("The studio API is not running on this machine.");
-      wrapped.code = "network";
+      const timedOut = error.code === "ECONNABORTED" || /timeout/i.test(error.message || "");
+      const wrapped = new Error(
+        timedOut ? "That request took too long. Try again." : "The studio API is not running on this machine."
+      );
+      wrapped.code = timedOut ? "timeout" : "network";
       wrapped.fields = {};
       return Promise.reject(wrapped);
     }
